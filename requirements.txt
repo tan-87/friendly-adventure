@@ -1,0 +1,4 @@
+Flask>=2.0
+werkzeug
+# volatility3 is required for analysis; install separately if needed
+volatility3
