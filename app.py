@@ -2,6 +2,8 @@ import os
 import sys
 import shutil
 import subprocess
+import re
+import hashlib
 from flask import Flask, request, jsonify, render_template, send_from_directory
 from werkzeug.utils import secure_filename
 
@@ -9,6 +11,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 ALLOWED_EXTENSIONS = {'.raw', '.dd', '.img', '.mem', '.bin', '.dump', '.dmp'}
 ALLOWED_PLUGINS = {'windows.info', 'windows.pslist', 'windows.malfind', 'windows.pstree'}
+TABLE_PLUGINS = {'windows.pslist', 'windows.pstree'}
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -19,6 +22,62 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 def allowed_file(filename: str) -> bool:
     _, ext = os.path.splitext(filename.lower())
     return ext in ALLOWED_EXTENSIONS
+
+
+def file_sha256(filepath: str) -> str:
+    digest = hashlib.sha256()
+    with open(filepath, 'rb') as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def clean_volatility_output(output: str) -> str:
+    filtered_lines = []
+    for line in output.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith('Progress:'):
+            continue
+        if stripped.startswith('Volatility 3 Framework'):
+            continue
+        filtered_lines.append(line.rstrip())
+    return '\n'.join(filtered_lines).strip()
+
+
+def parse_table_output(output: str):
+    lines = [line.rstrip() for line in output.splitlines() if line.strip()]
+    if not lines:
+        return None
+
+    candidate_index = None
+    headers = None
+    for idx, line in enumerate(lines):
+        parts = [part.strip() for part in re.split(r'\t+|\s{2,}', line.strip()) if part.strip()]
+        if len(parts) >= 2:
+            headers = parts
+            candidate_index = idx
+            break
+
+    if headers is None:
+        return None
+
+    rows = []
+    for line in lines[candidate_index + 1:]:
+        parts = [part.strip() for part in re.split(r'\t+|\s{2,}', line.strip()) if part.strip()]
+        if len(parts) < len(headers):
+            continue
+        if len(parts) > len(headers):
+            row = parts[:len(headers) - 1] + ['  '.join(parts[len(headers) - 1:])]
+        else:
+            row = parts
+        rows.append(row)
+
+    if not rows:
+        return None
+
+    return {'headers': headers, 'rows': rows}
 
 
 def find_volatility_cmd():
@@ -40,7 +99,15 @@ def find_volatility_cmd():
 
 @app.route('/')
 def index():
-    uploads = os.listdir(app.config['UPLOAD_FOLDER'])
+    uploads = []
+    for filename in sorted(os.listdir(app.config['UPLOAD_FOLDER'])):
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        if not os.path.isfile(filepath):
+            continue
+        uploads.append({
+            'filename': filename,
+            'hash': file_sha256(filepath),
+        })
     return render_template('index.html', uploads=uploads)
 
 
@@ -54,7 +121,7 @@ def upload():
     filename = secure_filename(file.filename)
     dest = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     file.save(dest)
-    return jsonify({'filename': filename})
+    return jsonify({'filename': filename, 'hash': file_sha256(dest)})
 
 
 @app.route('/uploads/<path:filename>')
@@ -102,7 +169,14 @@ def run_plugin():
         # run_cmd reported an exception-like message in output
         return jsonify({'error': output}), 500
 
-    return jsonify({'returncode': returncode, 'output': output})
+    clean_output = clean_volatility_output(output)
+    response = {'returncode': returncode, 'output': clean_output}
+    if plugin in TABLE_PLUGINS:
+        table = parse_table_output(clean_output)
+        if table:
+            response['table'] = table
+
+    return jsonify(response)
 
 
 if __name__ == '__main__':

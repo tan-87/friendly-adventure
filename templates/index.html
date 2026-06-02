@@ -13,7 +13,6 @@
         --text: #21303b;
         --muted: #657582;
         --accent: #5d7b8c;
-        --accent-2: #78967a;
         --shadow: 0 18px 50px rgba(64, 76, 82, 0.12);
       }
 
@@ -51,36 +50,6 @@
         letter-spacing: -0.04em;
       }
 
-      .command-card {
-        display: grid;
-        gap: 10px;
-      }
-
-      .command-text {
-        margin: 0;
-        color: var(--muted);
-        font-size: 0.94rem;
-        line-height: 1.5;
-      }
-
-      .command-metadata {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-      }
-
-      .command-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 12px;
-        border-radius: 999px;
-        border: 1px solid rgba(93, 123, 140, 0.16);
-        background: rgba(255, 255, 255, 0.68);
-        color: var(--accent);
-        font-size: 0.88rem;
-      }
-
       .layout {
         display: grid;
         grid-template-columns: minmax(300px, 380px) 1fr;
@@ -95,9 +64,7 @@
         backdrop-filter: blur(14px);
       }
 
-      .sidebar {
-        padding: 18px;
-      }
+      .sidebar { padding: 18px; }
 
       .section {
         padding: 16px;
@@ -120,10 +87,7 @@
         font-size: 0.92rem;
       }
 
-      .file-picker {
-        display: grid;
-        gap: 10px;
-      }
+      .file-picker { display: grid; gap: 10px; }
 
       input[type="file"],
       select,
@@ -135,13 +99,8 @@
         color: var(--text);
       }
 
-      input[type="file"] {
-        padding: 12px;
-      }
-
-      select {
-        padding: 12px 14px;
-      }
+      input[type="file"] { padding: 12px; }
+      select { padding: 12px 14px; }
 
       button {
         border: 0;
@@ -157,10 +116,7 @@
       button:hover { transform: translateY(-1px); filter: brightness(1.03); }
       button:active { transform: translateY(0); }
 
-      .action-stack {
-        display: grid;
-        gap: 10px;
-      }
+      .action-stack { display: grid; gap: 10px; }
 
       .action-btn {
         width: 100%;
@@ -178,34 +134,21 @@
         font-weight: 500;
       }
 
-      .uploads {
-        margin-top: 10px;
-        max-height: 220px;
-        overflow: auto;
+      .uploads { margin-top: 10px; max-height: 220px; overflow: auto; }
+      .uploads ul { margin: 10px 0 0; padding-left: 18px; }
+      .uploads li { margin: 8px 0; color: var(--text); word-break: break-word; list-style: none; }
+      .upload-entry {
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(88, 104, 116, 0.08);
       }
+      .upload-entry + .upload-entry { margin-top: 10px; }
+      .upload-name { font-weight: 700; color: var(--text); }
+      .upload-hash { margin-top: 4px; font-size: 0.8rem; color: var(--muted); word-break: break-all; }
 
-      .uploads ul {
-        margin: 10px 0 0;
-        padding-left: 18px;
-      }
-
-      .uploads li {
-        margin: 8px 0;
-        color: var(--text);
-        word-break: break-word;
-      }
-
-      .content {
-        padding: 18px;
-        display: grid;
-        gap: 16px;
-      }
-
-      .output-card {
-        display: grid;
-        gap: 10px;
-      }
-
+      .content { padding: 18px; display: grid; gap: 16px; }
+      .output-card { display: grid; gap: 10px; }
       .output-card header {
         display: flex;
         align-items: center;
@@ -213,17 +156,47 @@
         gap: 10px;
       }
 
-      .output-card h2 {
-        margin: 0;
-        font-size: 1.05rem;
+      .output-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
       }
 
-      textarea {
+      .output-card h2 { margin: 0; font-size: 1.05rem; }
+
+      .output-view {
         min-height: 68vh;
         padding: 16px;
-        resize: vertical;
+        overflow: auto;
         font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
         line-height: 1.5;
+        border-radius: 14px;
+        border: 1px solid rgba(88, 104, 116, 0.16);
+        background: rgba(247, 245, 240, 0.9);
+        color: var(--text);
+      }
+
+      .output-view pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+
+      .output-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+
+      .output-table th,
+      .output-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(88, 104, 116, 0.12);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .output-table th {
+        position: sticky;
+        top: 0;
+        background: rgba(235, 239, 236, 0.96);
+        z-index: 1;
       }
 
       .status-chip {
@@ -235,10 +208,265 @@
         font-size: 0.86rem;
       }
 
+      .view-toggle {
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(93, 123, 140, 0.16);
+        background: rgba(255, 255, 255, 0.68);
+        color: var(--accent);
+        font-size: 0.86rem;
+      }
+
+      .view-toggle:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      .tree-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: none;
+        background: rgba(15, 23, 42, 0.88);
+      }
+
+      .tree-overlay.is-visible {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .tree-overlay-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 22px;
+        color: #eef5f7;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(18, 24, 38, 0.9);
+      }
+
+      .tree-overlay-header h2 { margin: 0; font-size: 1.05rem; letter-spacing: 0.02em; }
+      .tree-overlay-header p { margin: 4px 0 0; color: rgba(238, 245, 247, 0.72); font-size: 0.9rem; }
+
+      .tree-overlay-actions { display: flex; align-items: center; gap: 10px; }
+
+      .tree-overlay-close {
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.1);
+        color: #eef5f7;
+      }
+
+      .tree-overlay-body {
+        flex: 1;
+        overflow: auto;
+        padding: 0;
+      }
+
+      .tree-overlay-panel {
+        min-height: calc(100vh - 80px);
+        padding: 0;
+        background: #ffffff;
+        color: #222;
+        overflow: auto;
+      }
+
+      .tree-root {
+        display: block;
+      }
+
+      .tree-branch {
+        display: block;
+        position: relative;
+      }
+
+      .tree-branch > .node-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 2px 0;
+      }
+
+      .tree-branch > .node-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 8px;
+        min-width: 0;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+        color: #1f1f1f;
+      }
+
+      .tree-branch > .node-card.is-clickable { cursor: pointer; }
+      .tree-branch > .node-card.is-clickable:hover { background: #e6f7ef; border-radius: 10px; }
+      .tree-toggle-icon {
+        display: inline-block;
+        width: 16px;
+        color: #111;
+        font-weight: 700;
+        text-align: center;
+        flex: 0 0 16px;
+      }
+      .tree-node-name {
+        color: #1a1a1a;
+        white-space: nowrap;
+      }
+
+      .tree-children {
+        margin-left: 28px;
+        padding-left: 10px;
+        border-left: 1px solid rgba(0, 0, 0, 0.12);
+      }
+
+      .tree-children .tree-branch::before {
+        content: '';
+        position: absolute;
+        left: -10px;
+        top: 16px;
+        width: 10px;
+        border-top: 1px solid rgba(0, 0, 0, 0.12);
+      }
+
+      .tree-graph-pane {
+        position: relative;
+        min-height: 100%;
+        background: #ffffff;
+      }
+
+      .tree-split {
+        display: grid;
+        grid-template-columns: minmax(320px, 0.9fr) minmax(420px, 1.1fr);
+        min-height: calc(100vh - 80px);
+      }
+
+      .tree-list-pane {
+        padding: 18px 16px 24px 20px;
+        border-right: 1px solid rgba(0, 0, 0, 0.12);
+        background: #ffffff;
+        overflow: auto;
+      }
+
+      .tree-graph-pane {
+        padding: 18px 18px 24px 18px;
+        overflow: auto;
+      }
+
+      .tree-list-header,
+      .tree-graph-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 4px 0 12px;
+        margin-bottom: 10px;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: #6a6a6a;
+        background: linear-gradient(to bottom, rgba(255,255,255,0.96), rgba(255,255,255,0.72));
+      }
+
+      .graph-canvas {
+        position: relative;
+        background: #ffffff;
+        min-height: 100%;
+      }
+
+      /* PSTree LR layout styles */
+      .pstree-shell { padding: 22px; }
+      .pstree-title { font-weight: 700; margin-bottom: 8px; color: #25343a; }
+      .pstree-canvas { position: relative; background: #fff; border-radius: 8px; border: 1px solid rgba(0,0,0,0.06); padding: 18px; }
+
+      .pstree-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      .tree-edge { stroke: rgba(56,100,140,0.85); stroke-width: 2; fill: none; }
+
+      .pstree-node {
+        position: absolute;
+        transform: translate(0, 0);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        background: linear-gradient(180deg, #fbfcfd, #f3f7fb);
+        border: 1px solid rgba(80,100,120,0.12);
+        border-radius: 6px;
+        box-shadow: 0 6px 18px rgba(30,40,50,0.06);
+        min-width: 140px;
+        height: 30px;
+      }
+
+      .pstree-toggle { width: 20px; text-align: center; color: #2d3d45; font-weight: 700; }
+      .pstree-icon { width: 16px; height: 16px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect x="1" y="2" width="14" height="12" rx="2" ry="2" fill="%2366a6d9"/></svg>') no-repeat center / contain; }
+      .pstree-label { color: #16313a; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      .pstree-node.is-clickable { cursor: pointer; }
+      .pstree-node.is-clickable:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(20,40,60,0.08); }
+
+      .graph-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .graph-edge {
+        fill: none;
+        stroke: rgba(0, 0, 0, 0.18);
+        stroke-width: 1.5;
+      }
+
+      .graph-node.node-card {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+        color: #222;
+      }
+
+      .graph-node-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 2px solid #66a6d9;
+        background: #ffffff;
+        vertical-align: middle;
+        margin-right: 6px;
+        box-shadow: 0 0 0 2px rgba(102, 166, 217, 0.14);
+      }
+
+      .graph-node-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.9rem;
+        color: #4c4c4c;
+        white-space: nowrap;
+      }
+
+      .graph-node-name {
+        white-space: nowrap;
+      }
+
+      .graph-node.node-card.is-clickable:hover .graph-node-name {
+        color: #111;
+      }
+
+      .graph-node.node-card.is-clickable {
+        cursor: pointer;
+      }
+
       @media (max-width: 900px) {
         .layout { grid-template-columns: 1fr; }
         .hero { align-items: start; flex-direction: column; }
-        textarea { min-height: 420px; }
+        .tree-split { grid-template-columns: 1fr; }
+        .tree-list-pane { border-right: 0; border-bottom: 1px solid rgba(0,0,0,0.12); }
       }
     </style>
   </head>
@@ -267,7 +495,10 @@
             <div class="uploads">
               <ul id="fileList">
                 {% for f in uploads %}
-                  <li>{{ f }}</li>
+                  <li class="upload-entry" data-filename="{{ f.filename }}" data-hash="{{ f.hash }}">
+                    <div class="upload-name">{{ f.filename }}</div>
+                    <div class="upload-hash">SHA-256: {{ f.hash }}</div>
+                  </li>
                 {% endfor %}
               </ul>
             </div>
@@ -308,11 +539,31 @@
                 <h2>Analysis output</h2>
                 <div class="file-meta">Results stream here after each plugin run.</div>
               </div>
-              <div class="status-chip">Ready</div>
+              <div class="output-actions">
+                <button id="treeToggle" class="view-toggle" disabled>Tree View</button>
+                <div class="status-chip">Ready</div>
+              </div>
             </header>
-            <textarea id="output" readonly placeholder="Upload a Windows memory image, select it, then run windows.info or windows.pslist."></textarea>
+            <div id="outputView" class="output-view">
+              <pre id="outputText">Upload a Windows memory image, select it, then run windows.info or windows.pslist.</pre>
+            </div>
           </div>
         </main>
+      </div>
+    </div>
+
+    <div id="treeOverlay" class="tree-overlay" aria-hidden="true">
+      <div class="tree-overlay-header">
+        <div>
+          <h2>Process Tree View</h2>
+          <p>Click any process to expand its child processes.</p>
+        </div>
+        <div class="tree-overlay-actions">
+          <button id="treeOverlayClose" class="tree-overlay-close">Close</button>
+        </div>
+      </div>
+      <div class="tree-overlay-body">
+        <div id="treeOverlayPanel" class="tree-overlay-panel"></div>
       </div>
     </div>
 
