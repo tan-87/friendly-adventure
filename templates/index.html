@@ -493,6 +493,81 @@
         cursor: pointer;
       }
 
+      .category-nav {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 24px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+
+      .category-btn {
+        padding: 10px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(93, 123, 140, 0.16);
+        background: rgba(255, 255, 255, 0.68);
+        color: var(--accent);
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        white-space: nowrap;
+      }
+
+      .category-btn:hover {
+        background: rgba(93, 123, 140, 0.08);
+        border-color: rgba(93, 123, 140, 0.24);
+      }
+
+      .category-btn.active {
+        background: linear-gradient(135deg, rgba(93, 123, 140, 0.18), rgba(120, 150, 122, 0.18));
+        border-color: rgba(93, 123, 140, 0.32);
+        color: var(--text);
+        font-weight: 700;
+      }
+
+      .plugin-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .plugin-item {
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(88, 104, 116, 0.08);
+        background: rgba(255, 255, 255, 0.58);
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+
+      .plugin-item:hover {
+        background: rgba(93, 123, 140, 0.08);
+        border-color: rgba(93, 123, 140, 0.14);
+        transform: translateX(2px);
+      }
+
+      .plugin-item.active {
+        background: linear-gradient(135deg, rgba(93, 123, 140, 0.14), rgba(120, 150, 122, 0.12));
+        border-color: rgba(93, 123, 140, 0.24);
+        font-weight: 600;
+      }
+
+      .plugin-item-name {
+        display: block;
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+
+      .plugin-item-desc {
+        display: block;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
       @media (max-width: 900px) {
         .layout { grid-template-columns: 1fr; }
         .hero { align-items: start; flex-direction: column; }
@@ -508,6 +583,8 @@
           <h1>Memory Forensics GUI</h1>
         </div>
       </div>
+
+      <div class="category-nav" id="categoryNav"></div>
 
       <div class="layout">
         <aside class="panel sidebar">
@@ -542,13 +619,8 @@
           </div>
 
           <div class="section">
-            <h2>Windows plugins</h2>
-            <div class="action-stack">
-              <button id="btnInfo" class="action-btn" data-plugin="windows.info">Run windows.info<small>System information and kernel details</small></button>
-              <button id="btnPslist" class="action-btn" data-plugin="windows.pslist">Run windows.pslist<small>List active processes in the dump</small></button>
-              <button id="btnPstree" class="action-btn" data-plugin="windows.pstree">Run windows.pstree<small>Show the process tree hierarchy</small></button>
-              <button id="btnMalfind" class="action-btn" data-plugin="windows.malfind">Run windows.malfind<small>Find injected or suspicious memory regions</small></button>
-            </div>
+            <h2 id="categoryTitle">Plugins</h2>
+            <div class="plugin-list" id="pluginList"></div>
           </div>
 
           <div class="section command-card">
