@@ -24,6 +24,7 @@ const COMMAND_DESCRIPTIONS = {
 let lastOutput = '';
 let lastTable = null;
 let lastPlugin = null;
+let lastGraphHtml = '';
 let treeExpanded = new Set();
 let treeOverlayVisible = false;
 
@@ -59,24 +60,25 @@ function showCommandDescription(plugin) {
   commandDescription.textContent = info.description;
 }
 
-function renderOutput(text, table) {
+function renderOutput(text, table, graphHtml = '') {
   const outputView = document.getElementById('outputView');
   const treeToggle = document.getElementById('treeToggle');
   const treeOverlay = document.getElementById('treeOverlay');
 
   lastOutput = text || '';
   lastTable = table || null;
+  lastGraphHtml = graphHtml || '';
 
   if (lastPlugin === 'windows.pstree' && lastTable) {
     if (treeToggle) {
       treeToggle.disabled = false;
-      treeToggle.textContent = treeOverlayVisible ? 'Close Tree' : 'Fullscreen Tree';
+      treeToggle.textContent = treeOverlayVisible ? 'Close Graph' : 'Fullscreen Graph';
     }
   } else {
     if (treeToggle) treeToggle.disabled = true;
     treeExpanded = new Set();
     treeOverlayVisible = false;
-    if (treeToggle) treeToggle.textContent = 'Fullscreen Tree';
+    if (treeToggle) treeToggle.textContent = 'Fullscreen Graph';
     if (treeOverlay) {
       treeOverlay.classList.remove('is-visible');
       treeOverlay.setAttribute('aria-hidden', 'true');
@@ -86,12 +88,34 @@ function renderOutput(text, table) {
   if (table && table.headers && table.rows) {
     const thead = `<thead><tr>${table.headers.map(header => `<th>${header}</th>`).join('')}</tr></thead>`;
     const tbody = `<tbody>${table.rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>`;
-    outputView.innerHTML = `<table class="output-table">${thead}${tbody}</table>`;
+    const graphBlock = graphHtml
+      ? `
+        <div class="pstree-graph-block">
+          <div class="pstree-graph-title">Interactive process graph</div>
+          <iframe class="pyvis-frame" sandbox="allow-scripts allow-popups" srcdoc="${graphHtml.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></iframe>
+        </div>
+      `
+      : '';
+    outputView.innerHTML = `
+      <div class="pstree-result">
+        ${graphBlock}
+        <table class="output-table">${thead}${tbody}</table>
+      </div>
+    `;
     return;
   }
 
   outputView.innerHTML = `<pre id="outputText"></pre>`;
   outputView.querySelector('#outputText').textContent = text || '';
+}
+
+function renderHtmlFrame(container, html, className) {
+  container.innerHTML = '';
+  const frame = document.createElement('iframe');
+  frame.className = className;
+  frame.setAttribute('sandbox', 'allow-scripts allow-popups');
+  frame.srcdoc = html;
+  container.appendChild(frame);
 }
 
 function renderTreeView(table, containerOrId = 'outputView') {
@@ -123,8 +147,9 @@ function renderTreeView(table, containerOrId = 'outputView') {
     children.get(ppid).push(pid);
   });
 
-  const roots = Array.from(nodes.values()).filter(node => !nodes.has(node.ppid) || node.ppid === '0' || node.ppid === 'N/A');
+  const roots = Array.from(nodes.values()).filter(node => node.ppid === '0' || node.ppid === 'N/A' || node.ppid === '' || node.ppid === null);
   const rootPids = roots.length ? roots.map(node => node.pid) : Array.from(nodes.keys()).slice(0, 1);
+
   if (treeExpanded.size === 0) {
     nodes.forEach((node, pid) => {
       if ((children.get(pid) || []).length > 0) {
@@ -346,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
       treeOverlay.classList.remove('is-visible');
       treeOverlay.setAttribute('aria-hidden', 'true');
     }
-    if (treeToggle) treeToggle.textContent = 'Fullscreen Tree';
+    if (treeToggle) treeToggle.textContent = 'Fullscreen Graph';
   };
 
   const openTreeOverlay = () => {
@@ -356,8 +381,10 @@ document.addEventListener('DOMContentLoaded', () => {
       treeOverlay.classList.add('is-visible');
       treeOverlay.setAttribute('aria-hidden', 'false');
     }
-    if (treeToggle) treeToggle.textContent = 'Close Tree';
-    renderTreeView(lastTable, treeOverlayPanel);
+    if (treeToggle) treeToggle.textContent = 'Close Graph';
+    if (lastGraphHtml) {
+      renderHtmlFrame(treeOverlayPanel, lastGraphHtml, 'pyvis-frame pyvis-frame-overlay');
+    }
   };
 
   if (treeToggle) {
@@ -399,6 +426,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!sel.value) return alert('No file selected');
     showCommandDescription(plugin);
     lastPlugin = plugin;
+    if (plugin === 'windows.pstree') treeExpanded = new Set();
     closeTreeOverlay();
     renderOutput('Running ' + plugin + '...');
     const res = await fetch('/run-plugin', {
@@ -407,7 +435,8 @@ document.addEventListener('DOMContentLoaded', () => {
       body: JSON.stringify({ filename: sel.value, plugin })
     });
     const data = await res.json();
-    if (data.table) renderOutput(data.output, data.table);
+    if (data.graph_html) renderOutput(data.output, data.table, data.graph_html);
+    else if (data.table) renderOutput(data.output, data.table);
     else if (data.output) renderOutput(data.output);
     else renderOutput(JSON.stringify(data, null, 2));
   }

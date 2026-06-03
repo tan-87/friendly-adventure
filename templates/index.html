@@ -178,6 +178,37 @@
 
       .output-view pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 
+      .pyvis-frame {
+        display: block;
+        width: 100%;
+        min-height: 68vh;
+        height: 68vh;
+        border: 0;
+        background: #ffffff;
+        border-radius: 12px;
+      }
+
+      .pyvis-frame-overlay {
+        min-height: calc(100vh - 160px);
+        height: calc(100vh - 160px);
+      }
+
+      .pstree-result {
+        display: grid;
+        gap: 16px;
+      }
+
+      .pstree-graph-block {
+        display: grid;
+        gap: 10px;
+      }
+
+      .pstree-graph-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
       .output-table {
         width: 100%;
         border-collapse: collapse;
@@ -540,7 +571,7 @@
                 <div class="file-meta">Results stream here after each plugin run.</div>
               </div>
               <div class="output-actions">
-                <button id="treeToggle" class="view-toggle" disabled>Tree View</button>
+                <button id="treeToggle" class="view-toggle" disabled>Fullscreen Graph</button>
                 <div class="status-chip">Ready</div>
               </div>
             </header>
@@ -556,7 +587,7 @@
       <div class="tree-overlay-header">
         <div>
           <h2>Process Tree View</h2>
-          <p>Click any process to expand its child processes.</p>
+          <p>Interactive collapsible process tree generated from pstree output.</p>
         </div>
         <div class="tree-overlay-actions">
           <button id="treeOverlayClose" class="tree-overlay-close">Close</button>
@@ -567,6 +598,6 @@
       </div>
     </div>
 
-    <script src="/static/main.js"></script>
+    <script src="/static/main.js?v=20260602"></script>
   </body>
 </html>
