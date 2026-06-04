@@ -6,59 +6,44 @@ import hashlib
 from flask import Flask, request, jsonify, render_template, send_from_directory
 from werkzeug.utils import secure_filename
 from graph import build_pstree_graph_html
-from parser import clean_volatility_output, parse_table_output, parse_csv_table_output
+from parser import clean_volatility_output, parse_table_output, parse_csv_table_output, parse_malfind_output
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 ALLOWED_EXTENSIONS = {'.raw', '.dd', '.img', '.mem', '.bin', '.dump', '.dmp'}
 ALLOWED_PLUGINS = {
-    'windows.cmdline', 'windows.envars', 'windows.handles', 'windows.privileges',
-    'windows.pslist', 'windows.psscan', 'windows.pstree', 'windows.psxview',
-    'windows.sessions', 'windows.suspended_threads', 'windows.suspicious_threads',
-    'windows.thrdscan', 'windows.dlllist', 'windows.ldrmodules', 'windows.malfind',
-    'windows.memmap', 'windows.pe_symbols', 'windows.pedump', 'windows.strings',
-    'windows.vadinfo', 'windows.vadyarascan', 'windows.verinfo', 'windows.virtmap',
-    'windows.netscan', 'windows.netstat', 'windows.registry.amcache',
-    'windows.registry.cachedump', 'windows.registry.certificates',
-    'windows.registry.getcellroutine', 'windows.registry.hashdump',
-    'windows.registry.hivelist', 'windows.registry.hivescan',
-    'windows.registry.lsadump', 'windows.registry.printkey',
-    'windows.registry.scheduled_tasks', 'windows.registry.userassist',
-    'windows.joblinks', 'windows.scheduled_tasks', 'windows.svcdiff',
-    'windows.svclist', 'windows.svcscan', 'windows.bigpools',
-    'windows.callbacks', 'windows.devicetree', 'windows.driverirp',
-    'windows.drivermodule', 'windows.driverscan', 'windows.gditimers',
-    'windows.moddump', 'windows.modules', 'windows.modscan', 'windows.poolscanner',
-    'windows.ssdt', 'windows.direct_system_calls', 'windows.hollowprocesses',
-    'windows.iat', 'windows.processghosting', 'windows.skeleton_key_check',
-    'windows.dumpfiles', 'windows.filescan', 'windows.mftscan',
-    'windows.symlinkscan', 'windows.cmdscan', 'windows.consoles',
-    'windows.desktops', 'windows.deskscan', 'windows.windowstations',
-    'windows.crashinfo', 'windows.debugregisters', 'windows.getservicesids',
-    'windows.getsids', 'windows.info', 'windows.kpcrs', 'windows.shimcachemem',
-    'windows.statistics'
+    'windows.pslist', 'windows.pstree', 'windows.psscan', 'windows.malware.psxview.PsXView',
+    'windows.cmdline', 'windows.cmdscan.CmdScan', 'windows.consoles.Consoles', 'windows.envars.Envars',
+    'windows.handles.Handles', 'windows.joblinks.JobLinks', 'windows.privileges.Privs',
+    'windows.sessions.Sessions', 'windows.threads.Threads', 'windows.thrdscan.ThrdScan',
+    'windows.suspended_threads.SuspendedThreads', 'windows.dlllist.DllList', 'windows.ldrmodules.LdrModules',
+    'windows.modules.Modules', 'windows.modscan.ModScan', 'windows.unloadedmodules.UnloadedModules',
+    'windows.verinfo.VerInfo', 'windows.pedump.PEDump', 'windows.pe_symbols.PESymbols', 'windows.memmap.Memmap',
+    'windows.vadinfo.VadInfo', 'windows.vadwalk.VadWalk', 'windows.vadregexscan.VadRegExScan',
+    'windows.vadyarascan.VadYaraScan', 'windows.virtmap.VirtMap', 'windows.malware.malfind.Malfind',
+    'windows.malfind.Malfind', 'windows.malware.hollowprocesses.HollowProcesses',
+    'windows.malware.processghosting.ProcessGhosting', 'windows.malware.direct_system_calls.DirectSystemCalls',
+    'windows.malware.indirect_system_calls.IndirectSystemCalls', 'windows.etwpatch.EtwPatch',
+    'windows.malware.pebmasquerade.PebMasquerade', 'windows.malware.suspicious_threads.SuspiciousThreads',
+    'windows.malware.unhooked_system_calls.UnhookedSystemCalls', 'windows.malware.skeleton_key_check.Skeleton_Key_Check',
+    'windows.svcdiff.SvcDiff', 'windows.registry.hivelist.HiveList', 'windows.registry.hivescan.HiveScan',
+    'windows.registry.printkey.PrintKey', 'windows.registry.userassist.UserAssist', 'windows.registry.amcache.Amcache',
+    'windows.shimcachemem.ShimcacheMem', 'windows.registry.scheduled_tasks.ScheduledTasks', 'windows.registry.hashdump.Hashdump',
+    'windows.registry.cachedump.Cachedump', 'windows.registry.lsadump.Lsadump', 'windows.registry.certificates.Certificates',
+    'windows.netscan.NetScan', 'windows.netstat.NetStat', 'windows.svclist.SvcList', 'windows.svcscan.SvcScan',
+    'windows.filescan.FileScan', 'windows.dumpfiles.DumpFiles', 'windows.mftscan.MFTScan', 'windows.mftscan.ADS',
+    'windows.mftscan.ResidentData', 'windows.symlinkscan.SymlinkScan', 'windows.callbacks.Callbacks',
+    'windows.devicetree.DeviceTree', 'windows.driverirp.DriverIrp', 'windows.driverscan.DriverScan',
+    'windows.ssdt.SSDT', 'windows.timers.Timers', 'windows.kpcrs.KPCRs', 'windows.bigpools.BigPools',
+    'windows.poolscanner.PoolScanner', 'windows.hashdump.Hashdump', 'windows.truecrypt.Passphrase',
+    'windows.info.Info', 'windows.crashinfo.Crashinfo', 'windows.statistics.Statistics', 'windows.strings.Strings',
+    'windows.windows.Windows', 'windows.windowstations.WindowStations', 'windows.desktops.Desktops',
+    'windows.deskscan.DeskScan', 'windows.vadyarascan.VadYaraScan', 'yarascan.YaraScan', 'regexscan.RegExScan'
 }
-TABLE_PLUGINS = {
-    'windows.cmdline', 'windows.envars', 'windows.handles', 'windows.privileges',
-    'windows.pslist', 'windows.psscan', 'windows.pstree', 'windows.psxview',
-    'windows.sessions', 'windows.suspended_threads', 'windows.suspicious_threads',
-    'windows.thrdscan', 'windows.dlllist', 'windows.ldrmodules', 'windows.malfind',
-    'windows.memmap', 'windows.pedump', 'windows.strings', 'windows.vadinfo',
-    'windows.vadyarascan', 'windows.verinfo', 'windows.virtmap', 'windows.netscan',
-    'windows.netstat', 'windows.registry.amcache', 'windows.registry.cachedump',
-    'windows.registry.certificates', 'windows.registry.hashdump',
-    'windows.registry.hivelist', 'windows.registry.hivescan',
-    'windows.registry.lsadump', 'windows.registry.printkey',
-    'windows.registry.scheduled_tasks', 'windows.registry.userassist',
-    'windows.joblinks', 'windows.svcdiff', 'windows.svclist', 'windows.svcscan',
-    'windows.bigpools', 'windows.callbacks', 'windows.devicetree',
-    'windows.driverirp', 'windows.drivermodule', 'windows.driverscan',
-    'windows.moddump', 'windows.modules', 'windows.modscan', 'windows.poolscanner',
-    'windows.ssdt', 'windows.iat', 'windows.dumpfiles', 'windows.filescan',
-    'windows.mftscan', 'windows.symlinkscan', 'windows.cmdscan', 'windows.consoles',
-    'windows.desktops', 'windows.deskscan', 'windows.windowstations',
-    'windows.getservicesids', 'windows.getsids', 'windows.info', 'windows.statistics'
-}
+
+# Treat these plugins as table-producing by default so their CSV output gets parsed
+TABLE_PLUGINS = set(ALLOWED_PLUGINS)
+MALFIND_PLUGINS = {'windows.malfind.Malfind', 'windows.malware.malfind.Malfind'}
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -173,7 +158,15 @@ def run_plugin():
 
     clean_output = clean_volatility_output(output)
     response = {'returncode': returncode, 'output': clean_output}
-    if returncode == 0 and plugin in TABLE_PLUGINS:
+    if returncode == 0 and plugin in MALFIND_PLUGINS:
+        malfind = parse_malfind_output(clean_output)
+        if malfind:
+            response['malfind'] = malfind
+        else:
+            table = parse_csv_table_output(clean_output) if plugin == 'windows.pstree' else parse_table_output(clean_output)
+            if table:
+                response['table'] = table
+    elif returncode == 0 and plugin in TABLE_PLUGINS:
         table = parse_csv_table_output(clean_output) if plugin == 'windows.pstree' else parse_table_output(clean_output)
         if table:
             response['table'] = table
@@ -186,4 +179,7 @@ def run_plugin():
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Default development bind changed to localhost:5001 so running
+    # `.venv/bin/python app.py` starts the server on 127.0.0.1:5001
+    # (avoids conflicts with services on port 5000).
+    app.run(host='127.0.0.1', port=5001, debug=False)

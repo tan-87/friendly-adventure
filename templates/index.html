@@ -230,6 +230,276 @@
         z-index: 1;
       }
 
+      .malfind-shell {
+        display: grid;
+        gap: 14px;
+      }
+
+      .malfind-header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 2px;
+      }
+
+      .malfind-header h2 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+
+      .malfind-header p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .malfind-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .malfind-table {
+        overflow: hidden;
+        border: 1px solid rgba(88, 104, 116, 0.16);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.72);
+      }
+
+      .malfind-table-head,
+      .malfind-summary {
+        display: grid;
+        grid-template-columns: 1.7fr 0.7fr 1fr 0.8fr 1.2fr 1.8fr 0.9fr;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .malfind-table-head {
+        padding: 12px 14px;
+        background: rgba(234, 239, 236, 0.96);
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      .malfind-body {
+        display: grid;
+      }
+
+      .malfind-row {
+        border-top: 1px solid rgba(88, 104, 116, 0.1);
+      }
+
+      .malfind-summary {
+        width: 100%;
+        padding: 12px 14px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        font-weight: 600;
+        transition: background 0.18s ease;
+      }
+
+      .malfind-summary:hover,
+      .malfind-row.is-open .malfind-summary {
+        background: rgba(93, 123, 140, 0.06);
+      }
+
+      .malfind-cell {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .malfind-process {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .malfind-process-name {
+        color: #183246;
+        font-weight: 800;
+      }
+
+      .malfind-preview {
+        white-space: normal;
+        color: var(--muted);
+        font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: 0.82rem;
+      }
+
+      .malfind-details {
+        overflow: hidden;
+        max-height: 0;
+        transition: max-height 0.26s ease, opacity 0.22s ease;
+        opacity: 0;
+        background: linear-gradient(180deg, rgba(247, 249, 248, 0.98), rgba(244, 247, 246, 0.98));
+      }
+
+      .malfind-row.is-open .malfind-details {
+        opacity: 1;
+      }
+
+      .malfind-details-inner {
+        padding: 14px;
+      }
+
+      .malfind-panel-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .malfind-panel {
+        padding: 14px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(88, 104, 116, 0.1);
+      }
+
+      .malfind-wide {
+        grid-column: 1 / -1;
+      }
+
+      .malfind-panel h3 {
+        margin: 0 0 10px;
+        font-size: 0.95rem;
+      }
+
+      .malfind-kv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0;
+      }
+
+      .malfind-kv-grid div {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(234, 239, 236, 0.7);
+      }
+
+      .malfind-kv-grid dt {
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+
+      .malfind-kv-grid dd {
+        margin: 0;
+        color: var(--text);
+        word-break: break-word;
+        font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: 0.84rem;
+      }
+
+      .malfind-pre {
+        margin: 0;
+        max-height: 280px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+
+      .malfind-list {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--text);
+      }
+
+      .malfind-list li + li { margin-top: 6px; }
+
+      .malfind-empty {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .mono-chip,
+      .prot-chip,
+      .score-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+
+      .mono-chip {
+        background: rgba(235, 239, 236, 0.9);
+        color: #30424f;
+      }
+
+      .prot-chip.is-danger,
+      .score-chip.is-danger {
+        background: rgba(188, 61, 61, 0.12);
+        color: #b33a3a;
+      }
+
+      .prot-chip.is-warning,
+      .score-chip.is-warning {
+        background: rgba(196, 131, 33, 0.12);
+        color: #b06c11;
+      }
+
+      .prot-chip.is-alert,
+      .score-chip.is-alert {
+        background: rgba(97, 120, 52, 0.12);
+        color: #5d7435;
+      }
+
+      .prot-chip.is-execute,
+      .score-chip.is-muted,
+      .prot-chip.is-muted {
+        background: rgba(93, 123, 140, 0.12);
+        color: #4f6b7a;
+      }
+
+      @media (max-width: 1120px) {
+        .malfind-table-head,
+        .malfind-summary {
+          grid-template-columns: 1.6fr 0.7fr 1fr 0.8fr 1.1fr 1.6fr 0.9fr;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .malfind-header,
+        .malfind-actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .malfind-panel-grid,
+        .malfind-kv-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .malfind-table-head,
+        .malfind-summary {
+          min-width: 980px;
+        }
+
+        .malfind-table {
+          overflow-x: auto;
+        }
+      }
+
       .status-chip {
         padding: 8px 12px;
         border-radius: 999px;
