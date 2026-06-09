@@ -112,6 +112,9 @@ def upload():
 def uploaded_file(filename):
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=True)
 
+@app.route('/plugins')
+def get_plugins():
+    return jsonify(sorted(list(ALLOWED_PLUGINS)))
 
 @app.route('/run-plugin', methods=['POST'])
 def run_plugin():
@@ -179,7 +182,4 @@ def run_plugin():
 
 
 if __name__ == '__main__':
-    # Default development bind changed to localhost:5001 so running
-    # `.venv/bin/python app.py` starts the server on 127.0.0.1:5001
-    # (avoids conflicts with services on port 5000).
-    app.run(host='127.0.0.1', port=5001, debug=False)
+    app.run(host='0.0.0.0', port=5000, debug=True)
