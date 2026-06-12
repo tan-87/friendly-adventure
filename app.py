@@ -12,7 +12,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 ALLOWED_EXTENSIONS = {'.raw', '.dd', '.img', '.mem', '.bin', '.dump', '.dmp'}
 ALLOWED_PLUGINS = {
-    'windows.pslist', 'windows.pstree', 'windows.psscan.PsScan', 'windows.malware.psxview',
+    'windows.pslist', 'windows.pstree', 'windows.psscan', 'windows.malware.psxview.PsXView',
     'windows.cmdline', 'windows.cmdscan.CmdScan', 'windows.consoles.Consoles', 'windows.envars.Envars',
     'windows.handles.Handles', 'windows.joblinks.JobLinks', 'windows.privileges.Privs',
     'windows.sessions.Sessions', 'windows.threads.Threads', 'windows.thrdscan.ThrdScan',
@@ -38,7 +38,7 @@ ALLOWED_PLUGINS = {
     'windows.poolscanner.PoolScanner', 'windows.hashdump.Hashdump', 'windows.truecrypt.Passphrase',
     'windows.info.Info', 'windows.crashinfo.Crashinfo', 'windows.statistics.Statistics', 'windows.strings.Strings',
     'windows.windows.Windows', 'windows.windowstations.WindowStations', 'windows.desktops.Desktops',
-    'windows.deskscan.DeskScan', 'windows.vadyarascan.VadYaraScan', 'yarascan.YaraScan', 'regexscan.RegExScan'
+    'windows.deskscan.DeskScan', 'windows.vadyarascan.VadYaraScan', 'yarascan.YaraScan', 'regexscan.RegExScan' , 'windows.debugregisters.DebugRegisters', 'windows.getservicesids.GetServiceSIDs', 'windows.getsids.GetSIDs',
 }
 
 # Treat these plugins as table-producing by default so their CSV output gets parsed
@@ -68,18 +68,12 @@ def find_volatility_cmd():
     repo_dir = os.path.join(BASE_DIR, "volatility3")
     vol_py = os.path.join(repo_dir, "vol.py")
 
-    # 1. Check local clone
+    # Already installed/downloaded
     if os.path.isfile(vol_py):
         return [sys.executable, vol_py]
 
-    # 2. Check installed Volatility3
-    vol_cmd = shutil.which("vol")
-    if vol_cmd:
-        return [vol_cmd]
-
-    # 3. Fallback: clone Volatility3
     print("[*] Volatility3 not found. Cloning repository...")
-
+ 
     subprocess.run(
         [
             "git",
@@ -89,20 +83,20 @@ def find_volatility_cmd():
         ],
         check=True,
     )
-
+ 
     print("[*] Installing Volatility3...")
-
+ 
     subprocess.run(
         [sys.executable, "-m", "pip", "install", "-e", "."],
         cwd=repo_dir,
         check=True,
     )
-
+ 
     if not os.path.isfile(vol_py):
         raise RuntimeError(
             "Volatility3 installation failed: vol.py not found."
         )
-
+ 
     return [sys.executable, vol_py]
 
 @app.route('/')
