@@ -13,7 +13,7 @@ UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 ALLOWED_EXTENSIONS = {'.raw', '.dd', '.img', '.mem', '.bin', '.dump', '.dmp'}
 ALLOWED_PLUGINS = {
     'windows.pslist', 'windows.pstree', 'windows.psscan', 'windows.malware.psxview.PsXView',
-    'windows.cmdline', 'windows.cmdscan.CmdScan', 'windows.consoles.Consoles', 'windows.envars.Envars',
+    'windows.cmdline', 'windows.cmdscan.CmdScan', 'windows.consoles.Consoles', 'windows.envars',
     'windows.handles.Handles', 'windows.joblinks.JobLinks', 'windows.privileges.Privs',
     'windows.sessions.Sessions', 'windows.threads.Threads', 'windows.thrdscan.ThrdScan',
     'windows.suspended_threads.SuspendedThreads', 'windows.dlllist.DllList', 'windows.ldrmodules.LdrModules',
@@ -38,7 +38,7 @@ ALLOWED_PLUGINS = {
     'windows.poolscanner.PoolScanner', 'windows.hashdump.Hashdump', 'windows.truecrypt.Passphrase',
     'windows.info.Info', 'windows.crashinfo.Crashinfo', 'windows.statistics.Statistics', 'windows.strings.Strings',
     'windows.windows.Windows', 'windows.windowstations.WindowStations', 'windows.desktops.Desktops',
-    'windows.deskscan.DeskScan', 'windows.vadyarascan.VadYaraScan', 'yarascan.YaraScan', 'regexscan.RegExScan'
+    'windows.deskscan.DeskScan', 'windows.vadyarascan.VadYaraScan', 'yarascan.YaraScan', 'regexscan.RegExScan' , 'windows.debugregisters.DebugRegisters', 'windows.getservicesids.GetServiceSIDs', 'windows.getsids.GetSIDs',
 }
 
 # Treat these plugins as table-producing by default so their CSV output gets parsed

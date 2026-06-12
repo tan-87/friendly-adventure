@@ -1,87 +1,105 @@
 const PLUGIN_CATEGORIES = {
+  'OS Info': [
+    { plugin: 'windows.info.Info', desc: 'Display core Windows image and kernel information' },
+    { plugin: 'windows.crashinfo.Crashinfo', desc: 'Extract crash dump information' },
+    { plugin: 'windows.debugregisters.DebugRegisters', desc: 'Show debug register contents' },
+    { plugin: 'windows.getservicesids.GetServiceSIDs', desc: 'Extract SIDs for system services' },
+    { plugin: 'windows.getsids.GetSIDs', desc: 'Extract SIDs from process structures' },
+    { plugin: 'windows.kpcrs.KPCRs', desc: 'Display kernel processor control regions' },
+    { plugin: 'windows.shimcachemem.ShimcacheMem', desc: 'Display Shim Cache data for application tracking' },
+    { plugin: 'windows.statistics.Statistics', desc: 'Show various memory and system statistics' }
+  ],
   'Processes': [
     { plugin: 'windows.pslist', desc: 'List all active processes in the dump' },
     { plugin: 'windows.pstree', desc: 'Show process tree hierarchy with parent-child relationships' },
     { plugin: 'windows.psscan', desc: 'Scan for process structures in memory' },
-    { plugin: 'windows.psxview', desc: 'Cross-view of process structures from multiple sources' },
+    { plugin: 'windows.malware.psxview.PsXView', desc: 'Cross-view of process structures from multiple sources' },
     { plugin: 'windows.cmdline', desc: 'Extract command line arguments for each process' },
-    { plugin: 'windows.envars', desc: 'Display environment variables for processes' }
+    { plugin: 'windows.envars', desc: 'Display environment variables for processes' },
+    { plugin: 'windows.handles.Handles', desc: 'List open handles for each process' },
+    { plugin: 'windows.privileges.Privs', desc: 'Show privileges for each process' },
+    { plugin: 'windows.sessions.Sessions', desc: 'Display user session information' },
+    { plugin: 'windows.joblinks.JobLinks', desc: 'Show job object linkages for processes' }
   ],
   'Threads': [
-    { plugin: 'windows.thrdscan', desc: 'Scan for thread structures in memory' },
-    { plugin: 'windows.suspended_threads', desc: 'Find suspended threads that may indicate injection' },
-    { plugin: 'windows.suspicious_threads', desc: 'Identify threads with suspicious characteristics' }
+    { plugin: 'windows.thrdscan.ThrdScan', desc: 'Scan for thread structures in memory' },
+    { plugin: 'windows.suspended_threads.SuspendedThreads', desc: 'Find suspended threads that may indicate injection' },
+    { plugin: 'windows.malware.suspicious_threads.SuspiciousThreads', desc: 'Identify threads with suspicious characteristics' }
   ],
   'Memory & VAD': [
-    { plugin: 'windows.memmap', desc: 'Display virtual address space memory map for processes' },
-    { plugin: 'windows.vadinfo', desc: 'Show Virtual Address Descriptors and memory regions' },
-    { plugin: 'windows.vadyarascan', desc: 'Scan VAD regions with YARA rules for malware patterns' },
-    { plugin: 'windows.strings', desc: 'Extract strings from memory dump' },
-    { plugin: 'windows.malfind', desc: 'Find injected or suspicious memory regions' },
-    { plugin: 'windows.virtmap', desc: 'Display virtual memory map information' }
+    { plugin: 'windows.memmap.Memmap', desc: 'Display virtual address space memory map for processes' },
+    { plugin: 'windows.vadinfo.VadInfo', desc: 'Show Virtual Address Descriptors and memory regions' },
+    { plugin: 'windows.vadyarascan.VadYaraScan', desc: 'Scan VAD regions with YARA rules for malware patterns' },
+    { plugin: 'windows.strings.Strings', desc: 'Extract strings from memory dump' },
+    { plugin: 'windows.malfind.Malfind', desc: 'Find injected or suspicious memory regions' },
+    { plugin: 'windows.virtmap.VirtMap', desc: 'Display virtual memory map information' },
+    { plugin: 'windows.cmdscan.CmdScan', desc: 'Recover command history from console screen buffers' },
+    { plugin: 'windows.consoles.Consoles', desc: 'Extract console screen buffers to recover command history' },
+    { plugin: 'yarascan.YaraScan', desc: 'Scan for YARA rules matching memory regions' },
   ],
   'Malware Detection': [
-    { plugin: 'windows.malfind', desc: 'Find injected or suspicious memory regions' },
-    { plugin: 'windows.hollowprocesses', desc: 'Detect hollowed or replaced process images' },
-    { plugin: 'windows.processghosting', desc: 'Detect process ghosting malware technique' },
-    { plugin: 'windows.skeleton_key_check', desc: 'Check for Skeleton Key rootkit presence' },
-    { plugin: 'windows.direct_system_calls', desc: 'Check for direct system calls (rootkit detection)' }
+    { plugin: 'windows.malware.malfind.Malfind', desc: 'Find injected or suspicious memory regions' },
+    { plugin: 'windows.malware.hollowprocesses.HollowProcesses', desc: 'Detect hollowed or replaced process images' },
+    { plugin: 'windows.malware.processghosting.ProcessGhosting', desc: 'Detect process ghosting malware technique' },
+    { plugin: 'windows.malware.skeleton_key_check.Skeleton_Key_Check', desc: 'Check for Skeleton Key rootkit presence' },
+    { plugin: 'windows.malware.direct_system_calls.DirectSystemCalls', desc: 'Check for direct system calls (rootkit detection)' }
   ],
   'Modules & DLLs': [
-    { plugin: 'windows.dlllist', desc: 'List DLLs loaded by each process' },
-    { plugin: 'windows.ldrmodules', desc: 'Check DLL list visibility across multiple loader structures' },
-    { plugin: 'windows.modules', desc: 'List kernel-loaded modules' },
-    { plugin: 'windows.modscan', desc: 'Scan for kernel module structures in memory' },
-    { plugin: 'windows.moddump', desc: 'Extract kernel modules from memory' },
-    { plugin: 'windows.iat', desc: 'Display Import Address Table entries' }
+    { plugin: 'windows.dlllist.DllList', desc: 'List DLLs loaded by each process' },
+    { plugin: 'windows.ldrmodules.LdrModules', desc: 'Check DLL list visibility across multiple loader structures' },
+    { plugin: 'windows.modules.Modules', desc: 'List kernel-loaded modules' },
+    { plugin: 'windows.modscan.ModScan', desc: 'Scan for kernel module structures in memory' },
+    { plugin: 'windows.moddump.ModDump', desc: 'Extract kernel modules from memory' },
+    { plugin: 'windows.iat.IAT', desc: 'Display Import Address Table entries' }
   ],
   'Executables & PE': [
-    { plugin: 'windows.pedump', desc: 'Dump and analyze PE file headers and sections' },
-    { plugin: 'windows.pe_symbols', desc: 'Extract PE symbols and debug information' },
-    { plugin: 'windows.verinfo', desc: 'Display PE version information' }
+    { plugin: 'windows.pedump.PEDump', desc: 'Dump and analyze PE file headers and sections' },
+    { plugin: 'windows.pe_symbols.PESymbols', desc: 'Extract PE symbols and debug information' },
+    { plugin: 'windows.verinfo.VerInfo', desc: 'Display PE version information' }
   ],
   'Network': [
-    { plugin: 'windows.netscan', desc: 'Scan for network connections and listening ports' },
-    { plugin: 'windows.netstat', desc: 'Display network connections similar to netstat command' }
+    { plugin: 'windows.netscan.NetScan', desc: 'Scan for network connections and listening ports' },
+    { plugin: 'windows.netstat.NetStat', desc: 'Display network connections similar to netstat command' }
   ],
   'Registry': [
-    { plugin: 'windows.registry.hivelist', desc: 'List registry hives in memory' },
-    { plugin: 'windows.registry.hivescan', desc: 'Scan for registry hive structures' },
-    { plugin: 'windows.registry.printkey', desc: 'Print registry key contents' },
-    { plugin: 'windows.registry.hashdump', desc: 'Extract SAM registry hashes' },
-    { plugin: 'windows.registry.lsadump', desc: 'Extract LSA secrets from registry' },
-    { plugin: 'windows.registry.cachedump', desc: 'Extract cached domain credentials' },
-    { plugin: 'windows.registry.userassist', desc: 'Display UserAssist registry data for user activity' },
-    { plugin: 'windows.registry.amcache', desc: 'Parse Application Compatibility Cache' },
-    { plugin: 'windows.registry.certificates', desc: 'Extract certificates from registry' },
-    { plugin: 'windows.registry.scheduled_tasks', desc: 'List scheduled tasks from registry' },
+    { plugin: 'windows.registry.hivelist.HiveList', desc: 'List registry hives in memory' },
+    { plugin: 'windows.registry.hivescan.HiveScan', desc: 'Scan for registry hive structures' },
+    { plugin: 'windows.registry.printkey.PrintKey', desc: 'Print registry key contents' },
+    { plugin: 'windows.registry.hashdump.Hashdump', desc: 'Extract SAM registry hashes' },
+    { plugin: 'windows.registry.lsadump.Lsadump', desc: 'Extract LSA secrets from registry' },
+    { plugin: 'windows.registry.cachedump.Cachedump', desc: 'Extract cached domain credentials' },
+    { plugin: 'windows.registry.userassist.UserAssist', desc: 'Display UserAssist registry data for user activity' },
+    { plugin: 'windows.registry.amcache.Amcache', desc: 'Parse Application Compatibility Cache' },
+    { plugin: 'windows.registry.certificates.Certificates', desc: 'Extract certificates from registry' },
+    { plugin: 'windows.registry.scheduled_tasks.ScheduledTasks', desc: 'List scheduled tasks from registry' },
     { plugin: 'windows.registry.getcellroutine', desc: 'Get registry cell routine information' }
   ],
   'File System': [
-    { plugin: 'windows.filescan', desc: 'Scan for file object structures in memory' },
-    { plugin: 'windows.dumpfiles', desc: 'Extract files from memory based on file objects' },
-    { plugin: 'windows.mftscan', desc: 'Scan for Master File Table entries' },
-    { plugin: 'windows.symlinkscan', desc: 'Scan for symbolic link structures' }
+    { plugin: 'windows.filescan.FileScan', desc: 'Scan for file object structures in memory' },
+    { plugin: 'windows.dumpfiles.DumpFiles', desc: 'Extract files from memory based on file objects' },
+    { plugin: 'windows.mftscan.MFTScan', desc: 'Scan for Master File Table entries' },
+    { plugin: 'windows.symlinkscan.SymlinkScan', desc: 'Scan for symbolic link structures' }
   ],
   'Drivers & Kernel': [
-    { plugin: 'windows.driverscan', desc: 'Scan for driver structures in kernel memory' },
-    { plugin: 'windows.drivermodule', desc: 'Display loaded driver modules' },
-    { plugin: 'windows.driverirp', desc: 'Show driver IRP dispatch tables' },
-    { plugin: 'windows.poolscanner', desc: 'Scan kernel pool memory for structures' },
-    { plugin: 'windows.bigpools', desc: 'Display big pool allocations' },
-    { plugin: 'windows.callbacks', desc: 'List kernel callbacks' },
-    { plugin: 'windows.devicetree', desc: 'Display device tree structure' },
+    { plugin: 'windows.driverscan.DriverScan', desc: 'Scan for driver structures in kernel memory' },
+    { plugin: 'windows.drivermodule.DriverModule', desc: 'Display loaded driver modules' },
+    { plugin: 'windows.driverirp.DriverIrp', desc: 'Show driver IRP dispatch tables' },
+    { plugin: 'windows.poolscanner.PoolScanner', desc: 'Scan kernel pool memory for structures' },
+    { plugin: 'windows.bigpools.BigPools', desc: 'Display big pool allocations' },
+    { plugin: 'windows.callbacks.Callbacks', desc: 'List kernel callbacks' },
+    { plugin: 'windows.devicetree.DeviceTree', desc: 'Display device tree structure' },
     { plugin: 'windows.gditimers', desc: 'List GDI timer objects' },
-    { plugin: 'windows.ssdt', desc: 'Display System Service Descriptor Table' },
-    { plugin: 'windows.direct_system_calls', desc: 'Check for direct system calls' }
+    { plugin: 'windows.ssdt.SSDT', desc: 'Display System Service Descriptor Table' },
+    { plugin: 'windows.malware.direct_system_calls.DirectSystemCalls', desc: 'Check for direct system calls' }
   ],
   'Services': [
-    { plugin: 'windows.svclist', desc: 'List Windows services' },
-    { plugin: 'windows.svcscan', desc: 'Scan for service structures in memory' },
-    { plugin: 'windows.svcdiff', desc: 'Compare service list across multiple sources' },
-    { plugin: 'windows.scheduled_tasks', desc: 'List scheduled tasks from the dump' }
-  ]
+    { plugin: 'windows.svclist.SvcList', desc: 'List Windows services' },
+    { plugin: 'windows.svcscan.SvcScan', desc: 'Scan for service structures in memory' },
+    { plugin: 'windows.malware.svcdiff.SvcDiff', desc: 'Compare service list across multiple sources' },
+    { plugin: 'windows.registry.scheduled_tasks.ScheduledTasks', desc: 'List scheduled tasks from the dump' }
+  ]    
 };
+
 
 const COMMAND_DESCRIPTIONS = {
   'windows.info': { name: 'windows.info', description: 'Displays core Windows image and kernel information to confirm the dump can be interpreted correctly.' },
