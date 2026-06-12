@@ -49,7 +49,6 @@ def parse_table_output(output: str):
 
     return {'headers': headers, 'rows': rows}
 
-
 def parse_csv_table_output(output: str):
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     if not lines:

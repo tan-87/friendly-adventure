@@ -2,7 +2,7 @@ const PLUGIN_CATEGORIES = {
   'Processes': [
     { plugin: 'windows.pslist', desc: 'List all active processes in the dump' },
     { plugin: 'windows.pstree', desc: 'Show process tree hierarchy with parent-child relationships' },
-    { plugin: 'windows.psscan', desc: 'Scan for process structures in memory' },
+    { plugin: 'windows.psscan.PsScan', desc: 'Scan for process structures in memory' },
     { plugin: 'windows.psxview', desc: 'Cross-view of process structures from multiple sources' },
     { plugin: 'windows.cmdline', desc: 'Extract command line arguments for each process' },
     { plugin: 'windows.envars', desc: 'Display environment variables for processes' }
@@ -92,7 +92,7 @@ const COMMAND_DESCRIPTIONS = {
   'windows.envars': { name: 'windows.envars', description: 'Displays environment variables associated with each process.' },
   'windows.handles': { name: 'windows.handles', description: 'Lists all open handles (files, keys, events, etc.) for each process.' },
   'windows.privileges': { name: 'windows.privileges', description: 'Shows privilege information for each process including enabled and disabled privileges.' },
-  'windows.psscan': { name: 'windows.psscan', description: 'Scans the entire memory dump for process structures, finding hidden or terminated processes.' },
+  'windows.psscan.PsScan': { name: 'windows.psscan.PsScan', description: 'Scans the entire memory dump for process structures, finding hidden or terminated processes.' },
   'windows.psxview': { name: 'windows.psxview', description: 'Cross-references process structures across multiple data sources to detect process hiding.' },
   'windows.sessions': { name: 'windows.sessions', description: 'Displays user session information including session IDs and connected users.' },
   'windows.suspended_threads': { name: 'windows.suspended_threads', description: 'Identifies suspended threads which may indicate code injection or malware activity.' },
@@ -423,11 +423,28 @@ function renderOutput(text, table, graphHtml = '') {
 
   if (table && table.headers && table.rows) {
     const thead = `<thead><tr>${table.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>`;
-    const tbody = `<tbody>${table.rows.map(row =>
-      `<tr>${row.map(cell => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`
-    ).join('')}</tbody>`;
+    const treeDepthIndex = table.headers.indexOf('TreeDepth');
 
-    const graphBlock = graphHtml
+const tbody = `<tbody>${table.rows.map(row =>
+  `<tr>${
+    row.map((cell, idx) => {
+
+      if (idx === treeDepthIndex) {
+
+        const depth = parseInt(cell, 10);
+
+        if (!isNaN(depth)) {
+          return `<td>${depth === 0 ? '' : '*'.repeat(depth)}</td>`;
+        }
+      }
+
+      return `<td>${escapeHtml(cell)}</td>`;
+
+    }).join('')
+  }</tr>`
+).join('')}</tbody>`;      //add star indentation for tree depth if TreeDepth column exists           
+
+    const graphBlock = graphHtml  
       ? `<div class="pstree-graph-block">
            <div class="pstree-graph-title">Interactive Process Graph</div>
            <iframe class="pyvis-frame" sandbox="allow-scripts allow-popups" srcdoc="${graphHtml.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></iframe>
