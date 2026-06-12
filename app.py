@@ -13,7 +13,7 @@ UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 ALLOWED_EXTENSIONS = {'.raw', '.dd', '.img', '.mem', '.bin', '.dump', '.dmp'}
 ALLOWED_PLUGINS = {
     'windows.pslist', 'windows.pstree', 'windows.psscan', 'windows.malware.psxview.PsXView',
-    'windows.cmdline', 'windows.cmdscan.CmdScan', 'windows.consoles.Consoles', 'windows.envars',
+    'windows.cmdline', 'windows.cmdscan.CmdScan', 'windows.consoles.Consoles', 'windows.envars.Envars',
     'windows.handles.Handles', 'windows.joblinks.JobLinks', 'windows.privileges.Privs',
     'windows.sessions.Sessions', 'windows.threads.Threads', 'windows.thrdscan.ThrdScan',
     'windows.suspended_threads.SuspendedThreads', 'windows.dlllist.DllList', 'windows.ldrmodules.LdrModules',
@@ -65,21 +65,39 @@ def file_sha256(filepath: str) -> str:
 
 
 def find_volatility_cmd():
-    # Check for a `vol` console script in the same bin directory as the Python executable (common in venvs)
-    venv_bin = os.path.dirname(sys.executable)
-    vol_candidate = os.path.join(venv_bin, 'vol')
-    if os.path.exists(vol_candidate) and os.access(vol_candidate, os.X_OK):
-        return [vol_candidate]
+    repo_dir = os.path.join(BASE_DIR, "volatility3")
+    vol_py = os.path.join(repo_dir, "vol.py")
 
-    # Prefer the `vol` console script on PATH, then other common entry points.
-    for name in ('vol', 'vol.py', 'volatility3'):
-        path = shutil.which(name)
-        if path:
-            return [path]
+    # Already installed/downloaded
+    if os.path.isfile(vol_py):
+        return [sys.executable, vol_py]
 
-    # Fallback to python -m volatility3 (may not be runnable in some installs)
-    return [sys.executable, '-m', 'volatility3']
+    print("[*] Volatility3 not found. Cloning repository...")
 
+    subprocess.run(
+        [
+            "git",
+            "clone",
+            "https://github.com/volatilityfoundation/volatility3.git",
+            repo_dir,
+        ],
+        check=True,
+    )
+
+    print("[*] Installing Volatility3...")
+
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-e", "."],
+        cwd=repo_dir,
+        check=True,
+    )
+
+    if not os.path.isfile(vol_py):
+        raise RuntimeError(
+            "Volatility3 installation failed: vol.py not found."
+        )
+
+    return [sys.executable, vol_py]
 
 @app.route('/')
 def index():
@@ -128,32 +146,41 @@ def run_plugin():
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(filepath):
         return jsonify({'error': 'file not found'}), 404
+    
+      # DEBUG
+    print("=" * 80)
+    print("PLUGIN:", plugin)
+    print("FILENAME:", filename)
+    print("FILEPATH:", filepath)
+    print("=" * 80)
+
 
     base_cmd = find_volatility_cmd()
     if plugin == 'windows.pstree':
         cmd = base_cmd + ['-r', 'csv', '-f', filepath, plugin]
     else:
         cmd = base_cmd + ['-f', filepath, plugin]
-
+    print("BASE CMD:", base_cmd) #added
+    print("FINAL CMD:", " ".join(cmd))  #added
     def run_cmd(cmd_list):
+        #print("RUNNING:", " ".join(cmd_list)) #added
         try:
-            proc = subprocess.run(cmd_list, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
+            proc = subprocess.run(cmd_list, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
+            #print("RETURN CODE:", proc.returncode) #added
             return proc.returncode, proc.stdout
         except subprocess.TimeoutExpired:
-            return None, 'plugin timed out (300s)'
+            return None, 'plugin timed out (900s)'
         except FileNotFoundError:
             return None, 'executable not found: ' + ' '.join(cmd_list)
         except Exception as e:
             return None, str(e)
-
+    
     returncode, output = run_cmd(cmd)
-
-    # If running via `python -m volatility3` produced the specific module/package error,
-    # try the `vol` console script if available.
-    if returncode == 1 and output and ('No module named volatility3.__main__' in output or 'is a package and cannot be directly executed' in output):
-        vol_path = shutil.which('vol')
-        if vol_path:
-            returncode, output = run_cmd([vol_path, '-f', filepath, plugin])
+    #print("=" * 80)
+    #print("RETURNCODE:", returncode)
+    #print("OUTPUT FIRST 2000 CHARS:")
+    #print(output[:2000] if output else "NO OUTPUT")
+    #print("=" * 80) #added for debugging
 
     if returncode is None:
         # run_cmd reported an exception-like message in output
@@ -180,6 +207,6 @@ def run_plugin():
 
     return jsonify(response)
 
-
 if __name__ == '__main__':
+    find_volatility_cmd()
     app.run(host='0.0.0.0', port=5001, debug=True)
