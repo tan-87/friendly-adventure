@@ -13,7 +13,7 @@ const PLUGIN_CATEGORIES = {
     { plugin: 'windows.pslist', desc: 'List all active processes in the dump' },
     { plugin: 'windows.pstree', desc: 'Show process tree hierarchy with parent-child relationships' },
     { plugin: 'windows.psscan', desc: 'Scan for process structures in memory' },
-    { plugin: 'windows.psxview', desc: 'Cross-view of process structures from multiple sources' },
+    { plugin: 'windows.malware.psxview.PsXView', desc: 'Cross-view of process structures from multiple sources' },
     { plugin: 'windows.cmdline', desc: 'Extract command line arguments for each process' },
     { plugin: 'windows.envars', desc: 'Display environment variables for processes' },
     { plugin: 'windows.handles.Handles', desc: 'List open handles for each process' },
@@ -188,6 +188,9 @@ let treeExpanded = new Set();
 let treeOverlayVisible = false;
 let currentCategory = 'Processes';
 let activeFilename = null;
+let allFiles = [];
+let currentView = 'workspace';
+const HISTORY_KEY = 'mfg_analysis_history';
 
 const TREE_NODE_WIDTH = 180;
 const TREE_NODE_HEIGHT = 30;
@@ -308,13 +311,20 @@ function showCommandDescription(plugin) {
 }
 
 // ── FILE LIST ────────────────────────────────────────────────
-function refreshFileList() {
-  // Read from server-rendered hidden list (no extra fetch needed on load)
+function readServerFileList() {
   const items = Array.from(document.querySelectorAll('#serverFileList li'));
-  const files = items.map(li => ({
+  return items.map(li => ({
     filename: li.getAttribute('data-filename') || '',
     hash: li.getAttribute('data-hash') || '',
+    size: parseInt(li.getAttribute('data-size') || '0', 10),
+    mtime: li.getAttribute('data-mtime') || '',
   })).filter(f => f.filename);
+}
+
+function refreshFileList() {
+  // Read from server-rendered hidden list (no extra fetch needed on load)
+  const files = readServerFileList();
+  allFiles = files;
 
   const sel = document.getElementById('selectedFile');
   const row = document.getElementById('fileSelectRow');
@@ -341,6 +351,7 @@ function refreshFileList() {
   sel.addEventListener('change', () => {
     activeFilename = sel.value;
     updateActiveDumpCard(activeFilename);
+    if (currentView === 'dumps') renderDumpsPage();
   });
 }
 
@@ -353,22 +364,33 @@ async function refreshFileListFromServer() {
   const files = lis.map(li => ({
     filename: li.getAttribute('data-filename') || '',
     hash: li.getAttribute('data-hash') || '',
+    size: parseInt(li.getAttribute('data-size') || '0', 10),
+    mtime: li.getAttribute('data-mtime') || '',
   })).filter(f => f.filename);
+
+  allFiles = files;
 
   const sel = document.getElementById('selectedFile');
   const row = document.getElementById('fileSelectRow');
   sel.innerHTML = '';
 
-  if (!files.length) { row.style.display = 'none'; return; }
-  row.style.display = 'flex';
-  files.forEach(({ filename }) => {
-    const opt = document.createElement('option');
-    opt.value = filename;
-    opt.textContent = filename;
-    sel.appendChild(opt);
-  });
-  activeFilename = sel.value;
-  updateActiveDumpCard(activeFilename);
+  if (!files.length) { row.style.display = 'none'; activeFilename = null; updateActiveDumpCard(null); }
+  else {
+    row.style.display = 'flex';
+    files.forEach(({ filename }) => {
+      const opt = document.createElement('option');
+      opt.value = filename;
+      opt.textContent = filename;
+      sel.appendChild(opt);
+    });
+    if (!activeFilename || !files.some(f => f.filename === activeFilename)) {
+      activeFilename = files[0].filename;
+    }
+    sel.value = activeFilename;
+    updateActiveDumpCard(activeFilename);
+  }
+
+  if (currentView === 'dumps') renderDumpsPage();
 }
 
 // ── RUN PLUGIN ───────────────────────────────────────────────
@@ -400,6 +422,7 @@ async function runPlugin(plugin) {
   }
 
   setStatus('ready', 'Done');
+  recordHistoryEntry(plugin, data);
   if (data.graph_html) renderOutput(data.output, data.table, data.graph_html);
   else if (data.table) renderOutput(data.output, data.table);
   else if (data.output) renderOutput(data.output);
@@ -650,17 +673,237 @@ function renderPstreeMarkup(tree) {
     ${nodesMarkup}`;
 }
 
+// ── NAVIGATION ───────────────────────────────────────────────
+function switchView(view) {
+  currentView = view;
+
+  const workspaceView = document.getElementById('workspaceView');
+  const dumpsView = document.getElementById('dumpsView');
+  const historyView = document.getElementById('historyView');
+  const aboutView = document.getElementById('aboutView');
+  const categoryNav = document.getElementById('categoryNav');
+
+  workspaceView.style.display = view === 'workspace' ? 'flex' : 'none';
+  dumpsView.style.display = view === 'dumps' ? 'block' : 'none';
+  historyView.style.display = view === 'history' ? 'block' : 'none';
+  aboutView.style.display = view === 'about' ? 'block' : 'none';
+  categoryNav.style.display = view === 'workspace' ? 'flex' : 'none';
+
+  // Adjust the workspace body's top offset depending on whether the category tab bar is shown
+  workspaceView.style.top = view === 'workspace'
+    ? 'calc(var(--topbar-h) + var(--tabbar-h))'
+    : 'var(--topbar-h)';
+
+  const navMap = {
+    workspace: 'navWorkspace',
+    dumps: 'navDumps',
+    history: 'navHistory',
+    about: 'navAbout',
+  };
+  Object.entries(navMap).forEach(([key, id]) => {
+    document.getElementById(id).classList.toggle('active', key === view);
+  });
+
+  if (view === 'dumps') renderDumpsPage();
+  if (view === 'history') renderHistoryPage();
+  if (view === 'about') renderAboutPage();
+}
+
+// ── DUMPS PAGE ───────────────────────────────────────────────
+function renderDumpsPage() {
+  const list = document.getElementById('dumpsList');
+  if (!list) return;
+
+  if (!allFiles.length) {
+    list.innerHTML = '<div class="dumps-empty">No memory dumps uploaded yet. Click "Upload Dump" to get started.</div>';
+    return;
+  }
+
+  list.innerHTML = allFiles.map(file => {
+    const isActive = file.filename === activeFilename;
+    return `
+      <div class="dump-row ${isActive ? 'is-active' : ''}" data-filename="${escapeHtml(file.filename)}">
+        <div class="dump-row-main">
+          <div class="dump-row-top">
+            ${isActive ? '<span class="badge badge-active">Active</span>' : ''}
+            <span class="dump-row-name">${escapeHtml(file.filename)}</span>
+          </div>
+          <div class="dump-row-hash">${escapeHtml(file.hash)}</div>
+          <div class="dump-row-meta">
+            <div class="dump-row-meta-item"><label>Size</label><span>${escapeHtml(formatFileSize(file.size) || '—')}</span></div>
+            <div class="dump-row-meta-item"><label>OS</label><span>Unknown</span></div>
+            <div class="dump-row-meta-item"><label>Tool</label><span>-</span></div>
+            <div class="dump-row-meta-item"><label>Uploaded</label><span>${escapeHtml(file.mtime || '—')}</span></div>
+          </div>
+        </div>
+        <div class="dump-row-actions">
+          ${isActive
+            ? '<button class="action-btn active-label" disabled>Active</button>'
+            : `<button class="action-btn primary set-active-btn">Set Active</button>`}
+          <button class="action-btn danger delete-btn">Delete</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  list.querySelectorAll('.set-active-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const filename = e.target.closest('.dump-row').getAttribute('data-filename');
+      setActiveDump(filename);
+    });
+  });
+
+  list.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const filename = e.target.closest('.dump-row').getAttribute('data-filename');
+      deleteDump(filename);
+    });
+  });
+}
+
+function setActiveDump(filename) {
+  activeFilename = filename;
+  const sel = document.getElementById('selectedFile');
+  if (sel) sel.value = filename;
+  updateActiveDumpCard(filename);
+  renderDumpsPage();
+}
+
+async function deleteDump(filename) {
+  if (!confirm(`Delete "${filename}"? This cannot be undone.`)) return;
+  try {
+    const res = await fetch('/delete-upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert('Delete failed: ' + (data.error || res.statusText));
+      return;
+    }
+    if (filename === activeFilename) activeFilename = null;
+    await refreshFileListFromServer();
+    renderDumpsPage();
+  } catch (err) {
+    alert('Delete failed: ' + err.message);
+  }
+}
+
+// ── HISTORY PAGE ─────────────────────────────────────────────
+function getHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function saveHistory(entries) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, 200)));
+  } catch (err) {
+    // storage unavailable - ignore
+  }
+}
+
+function recordHistoryEntry(plugin, data) {
+  const success = data && data.returncode === 0 && !data.error;
+  let threats = '-';
+  if (data && Array.isArray(data.malfind)) {
+    threats = data.malfind.length > 0 ? String(data.malfind.length) : '0';
+  }
+  const entry = {
+    date: new Date().toISOString(),
+    filename: activeFilename || '—',
+    plugin,
+    category: currentCategory,
+    status: success ? 'success' : 'error',
+    threats,
+  };
+  const entries = getHistory();
+  entries.unshift(entry);
+  saveHistory(entries);
+  if (currentView === 'history') renderHistoryPage();
+}
+
+function formatHistoryDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderHistoryPage() {
+  const body = document.getElementById('historyBody');
+  if (!body) return;
+  const search = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+  let entries = getHistory();
+  if (search) {
+    entries = entries.filter(e =>
+      e.plugin.toLowerCase().includes(search) ||
+      e.category.toLowerCase().includes(search) ||
+      e.filename.toLowerCase().includes(search)
+    );
+  }
+
+  if (!entries.length) {
+    body.innerHTML = `<tr><td colspan="6" class="history-empty">No analysis history found.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = entries.map(e => `
+    <tr>
+      <td>${escapeHtml(formatHistoryDate(e.date))}</td>
+      <td>${escapeHtml(e.filename)}</td>
+      <td class="history-plugin-name">${escapeHtml(e.plugin)}</td>
+      <td>${escapeHtml(e.category)}</td>
+      <td><span class="status-pill ${e.status === 'success' ? 'success' : 'error'}">${e.status === 'success' ? 'Success' : 'Error'}</span></td>
+      <td>${escapeHtml(e.threats)}</td>
+    </tr>`).join('');
+}
+
+// ── ABOUT PAGE ───────────────────────────────────────────────
+function renderAboutPage() {
+  const container = document.getElementById('aboutPluginList');
+  if (!container) return;
+  if (container.dataset.rendered) return; // static content - render once
+
+  container.innerHTML = Object.entries(PLUGIN_CATEGORIES).map(([category, plugins]) => `
+    <div class="about-plugin-category">
+      <div class="about-plugin-category-title">${escapeHtml(category)}</div>
+      <div class="about-plugin-grid">
+        ${plugins.map(p => `
+          <div class="about-plugin-item">
+            <div class="about-plugin-item-name">${escapeHtml(p.plugin)}</div>
+            <div class="about-plugin-item-desc">${escapeHtml(p.desc)}</div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  container.dataset.rendered = 'true';
+}
+
 // ── INIT ─────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   refreshFileList();
   showCommandDescription();
   renderCategoryNav();
   renderPluginList();
+  switchView('workspace');
 
-  // Dumps nav button + sidebar upload button both trigger file picker
+  // Top nav buttons switch between pages
+  document.getElementById('navWorkspace').addEventListener('click', () => switchView('workspace'));
+  document.getElementById('navDumps').addEventListener('click', () => switchView('dumps'));
+  document.getElementById('navHistory').addEventListener('click', () => switchView('history'));
+  document.getElementById('navAbout').addEventListener('click', () => switchView('about'));
+
+  // History search filter
+  document.getElementById('historySearch').addEventListener('input', renderHistoryPage);
+
+  // Sidebar upload button + Dumps page upload button both trigger the file picker
   const triggerUpload = () => document.getElementById('dumpInput').click();
-  document.getElementById('navDumps').addEventListener('click', triggerUpload);
   document.getElementById('uploadTrigger').addEventListener('click', triggerUpload);
+  document.getElementById('dumpsUploadBtn').addEventListener('click', triggerUpload);
 
   // Upload trigger
   const dumpInput = document.getElementById('dumpInput');

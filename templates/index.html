@@ -720,6 +720,324 @@
         margin-top: 4px;
       }
 
+      /* ── PAGE VIEWS (Dumps / History / About) ─────────────── */
+      .page-view {
+        position: fixed;
+        top: var(--topbar-h);
+        left: 0; right: 0; bottom: 0;
+        overflow-y: auto;
+        background: var(--bg);
+        padding: 24px 28px 40px;
+      }
+
+      .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .page-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 4px;
+      }
+
+      .page-sub {
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+
+      .primary-btn {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.1s;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+
+      .primary-btn:hover { background: #1d4ed8; }
+
+      .search-input {
+        padding: 7px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--white);
+        font-size: 12.5px;
+        color: var(--text);
+        outline: none;
+        width: 220px;
+        flex-shrink: 0;
+      }
+
+      .search-input:focus { border-color: var(--accent); }
+
+      /* Dumps list */
+      .dumps-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .dump-row {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 18px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .dump-row.is-active {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent) inset;
+      }
+
+      .dump-row-main { flex: 1; min-width: 0; }
+
+      .dump-row-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .dump-row-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text);
+        word-break: break-all;
+      }
+
+      .dump-row-hash {
+        display: inline-block;
+        font-family: "SF Mono", SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 2px 8px;
+        margin-bottom: 12px;
+        word-break: break-all;
+      }
+
+      .dump-row-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        margin-top: 12px;
+      }
+
+      .dump-row-meta-item label {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-faint);
+        margin-bottom: 3px;
+      }
+
+      .dump-row-meta-item span {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .dump-row-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex-shrink: 0;
+        align-items: stretch;
+        min-width: 110px;
+      }
+
+      .dump-row-actions .action-btn {
+        justify-content: center;
+        white-space: nowrap;
+      }
+
+      .dump-row-actions .action-btn.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+
+      .dump-row-actions .action-btn.primary:hover { background: #1d4ed8; }
+
+      .dump-row-actions .action-btn.danger {
+        background: var(--danger-bg);
+        color: var(--danger);
+        border-color: #fecaca;
+      }
+
+      .dump-row-actions .action-btn.danger:hover { background: #fee2e2; }
+
+      .dump-row-actions .action-btn.active-label {
+        background: var(--bg);
+        color: var(--text-faint);
+        cursor: default;
+      }
+
+      .badge.badge-active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        font-size: 10px;
+      }
+
+      .dumps-empty {
+        text-align: center;
+        color: var(--text-faint);
+        font-size: 12.5px;
+        padding: 40px 0;
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+
+      /* History table */
+      .history-table-wrap {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: auto;
+      }
+
+      .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+
+      .history-table th {
+        text-align: left;
+        padding: 10px 16px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .history-table td {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border-light);
+        color: var(--text);
+        vertical-align: middle;
+      }
+
+      .history-table tr:last-child td { border-bottom: none; }
+      .history-table tr:hover td { background: #fafafa; }
+
+      .history-empty {
+        text-align: center;
+        color: var(--text-faint);
+        padding: 28px 0 !important;
+      }
+
+      .history-plugin-name {
+        font-family: "SF Mono", SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 9px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .status-pill.success { background: #ecfdf5; color: #059669; }
+      .status-pill.error { background: var(--danger-bg); color: var(--danger); }
+
+      /* About page */
+      .about-intro {
+        max-width: 760px;
+        margin-bottom: 20px;
+        line-height: 1.6;
+        font-size: 13px;
+      }
+
+      .about-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+      }
+
+      .about-card-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 12px;
+      }
+
+      .about-plugin-category { margin-bottom: 14px; }
+      .about-plugin-category:last-child { margin-bottom: 0; }
+
+      .about-plugin-category-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--accent);
+        margin-bottom: 8px;
+      }
+
+      .about-plugin-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 8px;
+      }
+
+      .about-plugin-item {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        background: var(--bg);
+      }
+
+      .about-plugin-item-name {
+        font-family: "SF Mono", SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 2px;
+        word-break: break-all;
+      }
+
+      .about-plugin-item-desc {
+        font-size: 11px;
+        color: var(--text-muted);
+        line-height: 1.35;
+      }
+
       /* ── SCROLLBARS ───────────────────────────────────────── */
       * {
         scrollbar-width: thin;
@@ -773,8 +1091,8 @@
     <!-- CATEGORY TAB BAR -->
     <nav class="catbar" id="categoryNav"></nav>
 
-    <!-- APP BODY -->
-    <div class="app-body">
+    <!-- WORKSPACE VIEW -->
+    <div class="app-body" id="workspaceView">
 
       <!-- SIDEBAR -->
       <aside class="sidebar">
@@ -859,6 +1177,59 @@
 
     </div>
 
+    <!-- DUMPS VIEW -->
+    <div class="page-view" id="dumpsView" style="display:none">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dump Library</h1>
+          <p class="page-sub">Manage memory images available for analysis.</p>
+        </div>
+        <button class="primary-btn" id="dumpsUploadBtn">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v8M5 5l3-3 3 3"/><path d="M3 12h10"/></svg>
+          Upload Dump
+        </button>
+      </div>
+      <div id="dumpsList" class="dumps-list"></div>
+    </div>
+
+    <!-- HISTORY VIEW -->
+    <div class="page-view" id="historyView" style="display:none">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Analysis History</h1>
+          <p class="page-sub">Review past plugin executions and their outcomes.</p>
+        </div>
+        <input type="text" id="historySearch" class="search-input" placeholder="Search plugins...">
+      </div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Dump ID</th>
+              <th>Plugin</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Threats</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="6" class="history-empty">No analysis history found.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ABOUT VIEW -->
+    <div class="page-view" id="aboutView" style="display:none">
+      <h1 class="page-title">About Memory Forensics GUI</h1>
+      <p class="page-sub about-intro">A professional security analyst's workstation for investigating Windows memory dumps with Volatility 3. Designed for speed, precision, and information density.</p>
+      <div class="about-card">
+        <h2 class="about-card-title">Supported Plugins</h2>
+        <div id="aboutPluginList" class="about-plugin-list"></div>
+      </div>
+    </div>
+
     <!-- TREE OVERLAY -->
     <div id="treeOverlay" class="tree-overlay" aria-hidden="true">
       <div class="tree-overlay-header">
@@ -876,10 +1247,10 @@
     <!-- SERVER-SIDE UPLOADS (hidden, used by JS) -->
     <ul id="serverFileList" style="display:none">
       {% for f in uploads %}
-        <li data-filename="{{ f.filename }}" data-hash="{{ f.hash }}"></li>
+        <li data-filename="{{ f.filename }}" data-hash="{{ f.hash }}" data-size="{{ f.size }}" data-mtime="{{ f.mtime }}"></li>
       {% endfor %}
     </ul>
 
-    <script src="/static/main.js?v=20260609"></script>
+    <script src="/static/main.js?v=20260612"></script>
   </body>
 </html>

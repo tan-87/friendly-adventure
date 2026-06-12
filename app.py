@@ -3,6 +3,7 @@ import sys
 import shutil
 import subprocess
 import hashlib
+from datetime import datetime
 from flask import Flask, request, jsonify, render_template, send_from_directory
 from werkzeug.utils import secure_filename
 from graph import build_pstree_graph_html
@@ -112,9 +113,12 @@ def index():
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         if not os.path.isfile(filepath):
             continue
+        stat = os.stat(filepath)
         uploads.append({
             'filename': filename,
             'hash': file_sha256(filepath),
+            'size': stat.st_size,
+            'mtime': datetime.fromtimestamp(stat.st_mtime).strftime('%Y-%m-%d'),
         })
     return render_template('index.html', uploads=uploads)
 
@@ -135,6 +139,24 @@ def upload():
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=True)
+
+
+@app.route('/delete-upload', methods=['POST'])
+def delete_upload():
+    data = request.get_json() or {}
+    filename = data.get('filename')
+    if not filename:
+        return jsonify({'error': 'filename required'}), 400
+    # Prevent path traversal - only allow deleting files that resolve inside UPLOAD_FOLDER
+    safe_name = secure_filename(filename)
+    filepath = os.path.join(app.config['UPLOAD_FOLDER'], safe_name)
+    if not os.path.isfile(filepath):
+        return jsonify({'error': 'file not found'}), 404
+    try:
+        os.remove(filepath)
+    except OSError as e:
+        return jsonify({'error': str(e)}), 500
+    return jsonify({'deleted': safe_name})
 
 @app.route('/plugins')
 def get_plugins():
