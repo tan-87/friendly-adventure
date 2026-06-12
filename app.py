@@ -68,17 +68,11 @@ def file_sha256(filepath: str) -> str:
 def find_volatility_cmd():
     repo_dir = os.path.join(BASE_DIR, "volatility3")
     vol_py = os.path.join(repo_dir, "vol.py")
- 
-    # 1. Check local clone
+
+    # Already installed/downloaded
     if os.path.isfile(vol_py):
         return [sys.executable, vol_py]
- 
-    # 2. Check installed Volatility3
-    vol_cmd = shutil.which("vol")
-    if vol_cmd:
-        return [vol_cmd]
- 
-    # 3. Fallback: clone Volatility3
+
     print("[*] Volatility3 not found. Cloning repository...")
  
     subprocess.run(

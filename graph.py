@@ -79,7 +79,7 @@ html, body {{
     background: #fff;
     border-bottom: 1px solid #e2e8f0;
     box-shadow: 0 1px 4px rgba(0,0,0,.06);
-    flex-shrink: 0; flex-wrap: wrap;
+    flex-shrink: 0;
 }}
 .brand {{ font-size: 13px; font-weight: 700; color: #1e293b; }}
 .brand-sub {{ font-size: 11px; color: #94a3b8; margin-left: 4px; font-weight: 400; }}
@@ -95,17 +95,20 @@ html, body {{
     padding: 5px 11px; border: 1px solid #e2e8f0; border-radius: 6px;
     background: #fff; font-size: 11px; color: #475569;
     cursor: pointer; transition: background .12s, border-color .12s;
-    white-space: nowrap;
+    white-space: nowrap; font-family: inherit;
 }}
-.tb-btn:hover {{ background: #f8fafc; border-color: #cbd5e1; }}
+.tb-btn:hover {{ background: #f8fafc; border-color: #cbd5e1; color: #1e293b; }}
 #search-wrap {{
     display: flex; align-items: center; gap: 6px;
     padding: 5px 10px; border: 1px solid #e2e8f0;
     border-radius: 6px; background: #f8fafc;
+    transition: border-color .15s;
 }}
+#search-wrap:focus-within {{ border-color: #93c5fd; }}
 #search {{
     border: none; background: none; outline: none;
-    font-size: 12px; color: #1e293b; width: 170px;
+    font-size: 12px; color: #1e293b; width: 180px;
+    font-family: inherit;
 }}
 #search::placeholder {{ color: #94a3b8; }}
 
@@ -123,18 +126,18 @@ html, body {{
     padding: 0 16px; height: 36px;
     background: #fff; border-top: 1px solid #e2e8f0;
     font-size: 11px; color: #64748b;
-    flex-shrink: 0; overflow: hidden; gap: 0;
+    flex-shrink: 0; overflow: hidden;
 }}
-#sb-hint {{ color: #94a3b8; }}
+#sb-hint {{ color: #94a3b8; white-space: nowrap; }}
 #sb-detail {{ display: none; align-items: center; width: 100%; overflow: hidden; }}
 .sb-item {{
     display: flex; align-items: center; gap: 4px;
     white-space: nowrap; padding: 0 12px;
-    border-right: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
 }}
 .sb-item:first-child {{ padding-left: 0; }}
-.sb-k {{ color: #94a3b8; }}
-.sb-v {{ color: #1e293b; font-family: "Consolas", monospace; }}
+.sb-k {{ color: #94a3b8; margin-right: 2px; }}
+.sb-v {{ color: #1e293b; font-family: "Consolas", monospace; font-size: 11px; }}
 
 /* ── tooltip ── */
 #tooltip {{
@@ -149,7 +152,7 @@ html, body {{
 .tt-row {{ display: flex; gap: 8px; }}
 .tt-k {{ color: #94a3b8; min-width: 68px; flex-shrink: 0; }}
 .tt-v {{ color: #e2e8f0; font-family: "Consolas", monospace; }}
-.tt-hint {{ margin-top: 7px; font-size: 11px; color: #64748b; }}
+.tt-hint {{ margin-top: 7px; font-size: 11px; color: #64748b; border-top: 1px solid #334155; padding-top: 6px; }}
 </style>
 </head>
 <body>
@@ -164,7 +167,7 @@ html, body {{
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
         </svg>
-        <input id="search" placeholder="search name or PID…" autocomplete="off"/>
+        <input id="search" placeholder="search name or PID…" autocomplete="off" spellcheck="false"/>
     </div>
     <button class="tb-btn" id="btn-expand">▼ Expand all</button>
     <button class="tb-btn" id="btn-collapse">▶ Collapse all</button>
@@ -180,57 +183,46 @@ html, body {{
     <div id="sb-detail"></div>
 </div>
 </div>
-
 <div id="tooltip"></div>
 
 <script>
 /* ═══════════════════════════════════════════
-   1. RAW DATA from Volatility
+   DATA
 ═══════════════════════════════════════════ */
 const RAW = {data_json};
 
 /* ═══════════════════════════════════════════
-   2. BUILD TREE USING PID → PPID RELATIONSHIP
-   Every process stores its PPID.
-   We find the node whose PID == this PPID
-   and attach it as a child. If no parent
-   found the process becomes a root node.
+   BUILD TREE — PID / PPID relationship
+   Each node's ppid points to its parent's pid.
+   No parent found → root node.
 ═══════════════════════════════════════════ */
 function buildTree(raw) {{
-    // Create a map of pid → node object
     const byPid = new Map();
-    raw.forEach(r => {{
-        byPid.set(r.pid, {{
-            ...r,
-            children: [],   // child nodes (processes spawned by this one)
-            _parent:  null, // reference to parent node
-            collapsed: false,
-            x: 0, y: 0,    // layout positions (set later)
-        }});
-    }});
+    raw.forEach(r => byPid.set(r.pid, {{
+        ...r,
+        children: [],
+        _parent: null,
+        collapsed: false,
+        x: 0, y: 0,
+    }}));
 
-    // Link each node to its parent using PPID
     const roots = [];
     byPid.forEach(node => {{
         const parent = byPid.get(node.ppid);
         if (parent && parent !== node) {{
-            // parent found: this process was spawned by parent
             node._parent = parent;
             parent.children.push(node);
         }} else {{
-            // no parent found in dump → this is a root (e.g. System)
             roots.push(node);
         }}
     }});
 
-    // Sort children by PID numerically so tree is deterministic
-    const sort = n => {{
+    const sortKids = n => {{
         n.children.sort((a, b) => +a.pid - +b.pid);
-        n.children.forEach(sort);
+        n.children.forEach(sortKids);
     }};
     roots.sort((a, b) => +a.pid - +b.pid);
-    roots.forEach(sort);
-
+    roots.forEach(sortKids);
     return {{ roots, byPid }};
 }}
 
@@ -238,56 +230,46 @@ const {{ roots, byPid }} = buildTree(RAW);
 document.getElementById('count-badge').textContent = byPid.size + ' processes';
 
 /* ═══════════════════════════════════════════
-   3. LAYOUT ENGINE
-   Recursively computes (x, y) for every node
-   so children are centered under their parent
-   and siblings never overlap.
+   LAYOUT — centres children under parent
 ═══════════════════════════════════════════ */
-const NODE_W = 160;  // node box width
-const NODE_H = 54;   // node box height
-const H_GAP  = 32;   // horizontal gap between sibling subtrees
-const V_GAP  = 70;   // vertical gap between parent and child levels
-const PAD    = 60;   // canvas edge padding
+const NODE_W = 160;
+const NODE_H = 54;
+const H_GAP  = 36;
+const V_GAP  = 72;
+const PAD    = 60;
 
-// Returns the total pixel width this subtree needs
 function subtreeW(node) {{
-    if (node.collapsed || node.children.length === 0) return NODE_W;
-    const childrenTotalW =
-        node.children.reduce((sum, c) => sum + subtreeW(c), 0) +
-        (node.children.length - 1) * H_GAP;
-    return Math.max(NODE_W, childrenTotalW);
+    if (node.collapsed || !node.children.length) return NODE_W;
+    const total = node.children.reduce((s, c) => s + subtreeW(c), 0)
+                + (node.children.length - 1) * H_GAP;
+    return Math.max(NODE_W, total);
 }}
 
-// Assigns node.x, node.y then recurses into children
-function layoutNode(node, centerX, y) {{
-    node.x = centerX - NODE_W / 2;
+function layoutNode(node, cx, y) {{
+    node.x = cx - NODE_W / 2;
     node.y = y;
-    if (node.collapsed || node.children.length === 0) return;
-
-    const totalW =
-        node.children.reduce((sum, c) => sum + subtreeW(c), 0) +
-        (node.children.length - 1) * H_GAP;
-
-    let cursor = centerX - totalW / 2;
+    if (node.collapsed || !node.children.length) return;
+    const total = node.children.reduce((s, c) => s + subtreeW(c), 0)
+                + (node.children.length - 1) * H_GAP;
+    let cur = cx - total / 2;
     node.children.forEach(child => {{
         const sw = subtreeW(child);
-        layoutNode(child, cursor + sw / 2, y + NODE_H + V_GAP);
-        cursor += sw + H_GAP;
+        layoutNode(child, cur + sw / 2, y + NODE_H + V_GAP);
+        cur += sw + H_GAP;
     }});
 }}
 
 function doLayout() {{
-    // Place each root forest left-to-right
-    let cursor = PAD;
-    roots.forEach(root => {{
-        const sw = subtreeW(root);
-        layoutNode(root, cursor + sw / 2, PAD);
-        cursor += sw + H_GAP * 2;
+    let cur = PAD;
+    roots.forEach(r => {{
+        const sw = subtreeW(r);
+        layoutNode(r, cur + sw / 2, PAD);
+        cur += sw + H_GAP * 2;
     }});
 }}
 
 /* ═══════════════════════════════════════════
-   4. CANVAS RENDER
+   CANVAS SETUP
 ═══════════════════════════════════════════ */
 const wrap   = document.getElementById('canvas-wrap');
 const canvas = document.getElementById('main-canvas');
@@ -297,14 +279,11 @@ const DPR    = window.devicePixelRatio || 1;
 let selectedNode = null;
 let searchStr    = '';
 
-// Compute total bounding box of all laid-out nodes
 function canvasBounds() {{
     let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
     byPid.forEach(n => {{
-        minX = Math.min(minX, n.x);
-        minY = Math.min(minY, n.y);
-        maxX = Math.max(maxX, n.x + NODE_W);
-        maxY = Math.max(maxY, n.y + NODE_H);
+        minX = Math.min(minX, n.x);   minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x+NODE_W); maxY = Math.max(maxY, n.y+NODE_H);
     }});
     return {{ minX, minY, maxX, maxY }};
 }}
@@ -320,25 +299,23 @@ function resizeCanvas() {{
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }}
 
-// Draw a rounded rectangle path
+/* ── rounded rect path ── */
 function roundRect(x, y, w, h, r) {{
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);  ctx.arcTo(x+w, y,   x+w, y+r,   r);
-    ctx.lineTo(x + w, y + h-r); ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
-    ctx.lineTo(x + r, y + h);  ctx.arcTo(x,   y+h, x,   y+h-r, r);
-    ctx.lineTo(x, y + r);      ctx.arcTo(x,   y,   x+r, y,     r);
+    ctx.moveTo(x+r, y);
+    ctx.lineTo(x+w-r, y);   ctx.arcTo(x+w, y,   x+w, y+r,   r);
+    ctx.lineTo(x+w, y+h-r); ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+    ctx.lineTo(x+r, y+h);   ctx.arcTo(x,   y+h, x,   y+h-r, r);
+    ctx.lineTo(x, y+r);     ctx.arcTo(x,   y,   x+r, y,     r);
     ctx.closePath();
 }}
 
-// Draw curved edges from parent bottom-centre → child top-centre
+/* ── draw edges (bezier curves with arrowheads) ── */
 function drawEdges(node) {{
     if (node.collapsed) return;
     node.children.forEach(child => {{
-        const px = node.x  + NODE_W / 2;
-        const py = node.y  + NODE_H;
-        const cx = child.x + NODE_W / 2;
-        const cy = child.y;
+        const px = node.x  + NODE_W / 2,  py = node.y  + NODE_H;
+        const cx = child.x + NODE_W / 2,  cy = child.y;
         const my = (py + cy) / 2;
 
         ctx.beginPath();
@@ -348,11 +325,11 @@ function drawEdges(node) {{
         ctx.lineWidth   = 1.5;
         ctx.stroke();
 
-        // small arrowhead at child end
+        /* arrowhead */
         ctx.beginPath();
         ctx.moveTo(cx, cy);
-        ctx.lineTo(cx - 5, cy - 8);
-        ctx.lineTo(cx + 5, cy - 8);
+        ctx.lineTo(cx - 5, cy - 9);
+        ctx.lineTo(cx + 5, cy - 9);
         ctx.closePath();
         ctx.fillStyle = '#94a3b8';
         ctx.fill();
@@ -361,78 +338,80 @@ function drawEdges(node) {{
     }});
 }}
 
-// Draw a single node box
+/* ── draw a single node ── */
 function drawNode(node) {{
-    const isSelected = node === selectedNode;
-    const isExited   = node.exit_time && node.exit_time.trim()
-                    && node.exit_time.trim() !== 'N/A'
-                    && node.exit_time.trim() !== '-';
-    const isDimmed   = searchStr &&
-                       !node.name.toLowerCase().includes(searchStr) &&
-                       !node.pid.includes(searchStr);
+    const isSel    = node === selectedNode;
+    const isExited = node.exit_time && node.exit_time.trim()
+                  && node.exit_time.trim() !== 'N/A'
+                  && node.exit_time.trim() !== '-';
 
-    ctx.globalAlpha = isDimmed ? 0.2 : 1;
+    /* dim non-matching nodes during search */
+    const isDimmed = searchStr &&
+        !node.name.toLowerCase().includes(searchStr) &&
+        !node.pid.includes(searchStr);
 
-    // Drop shadow for selected node
-    if (isSelected) {{
-        ctx.shadowColor   = 'rgba(59,130,246,0.3)';
-        ctx.shadowBlur    = 16;
-        ctx.shadowOffsetY = 4;
+    ctx.globalAlpha = isDimmed ? 0.18 : 1;
+
+    /* selection glow */
+    if (isSel) {{
+        ctx.shadowColor = 'rgba(59,130,246,0.28)';
+        ctx.shadowBlur  = 18; ctx.shadowOffsetY = 4;
     }}
 
-    // Node fill
+    /* fill */
     roundRect(node.x, node.y, NODE_W, NODE_H, 8);
-    ctx.fillStyle = isExited ? '#f8fafc' : isSelected ? '#eff6ff' : '#ffffff';
+    ctx.fillStyle = isExited ? '#f1f5f9' : isSel ? '#eff6ff' : '#ffffff';
     ctx.fill();
 
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
-    // Node border
+    /* border */
     roundRect(node.x, node.y, NODE_W, NODE_H, 8);
-    ctx.strokeStyle = isSelected ? '#2563eb' : isExited ? '#e2e8f0' : '#bfdbfe';
-    ctx.lineWidth   = isSelected ? 2 : 1.5;
+    ctx.strokeStyle = isSel ? '#2563eb' : isExited ? '#e2e8f0' : '#bfdbfe';
+    ctx.lineWidth   = isSel ? 2 : 1.5;
     ctx.stroke();
 
-    // Process name (truncate if too long)
+    /* highlight ring for search match */
+    if (searchStr && (node.name.toLowerCase().includes(searchStr) || node.pid.includes(searchStr))) {{
+        roundRect(node.x - 2, node.y - 2, NODE_W + 4, NODE_H + 4, 10);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth   = 2;
+        ctx.stroke();
+    }}
+
+    /* process name */
     ctx.textAlign    = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle    = isExited ? '#94a3b8' : isSelected ? '#1d4ed8' : '#1e293b';
+    ctx.fillStyle    = isExited ? '#94a3b8' : isSel ? '#1d4ed8' : '#1e293b';
     ctx.font         = '500 12px "Segoe UI", system-ui, sans-serif';
     let label = node.name;
     while (label.length > 3 && ctx.measureText(label).width > NODE_W - 20)
         label = label.slice(0, -4) + '…';
     ctx.fillText(label, node.x + 10, node.y + 17);
 
-    // PID subtitle line
-    ctx.font      = '11px "Consolas", "Courier New", monospace';
+    /* PID / child count subtitle */
+    ctx.font      = '11px "Consolas", monospace';
     ctx.fillStyle = isExited ? '#cbd5e1' : '#94a3b8';
-    const kidCount = node.children.length;
-    const sub = kidCount
-        ? `PID ${{node.pid}}  ·  ${{kidCount}} child${{kidCount > 1 ? 'ren' : ''}}`
-        : `PID ${{node.pid}}`;
-    ctx.fillText(sub, node.x + 10, node.y + 34);
+    const kids = node.children.length;
+    ctx.fillText(
+        kids ? `PID ${{node.pid}}  ·  ${{kids}} child${{kids > 1 ? 'ren' : ''}}` : `PID ${{node.pid}}`,
+        node.x + 10, node.y + 34
+    );
 
-    // Expand/collapse indicator at bottom-centre of node
+    /* expand / collapse dot indicator */
     if (node.children.length) {{
-        const bx = node.x + NODE_W / 2;
-        const by = node.y + NODE_H - 7;
-        ctx.beginPath();
-        ctx.arc(bx, by, 5, 0, Math.PI * 2);
-        ctx.fillStyle = node.collapsed ? '#3b82f6' : '#e2e8f0';
+        const bx = node.x + NODE_W / 2, by = node.y + NODE_H - 7;
+        ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2);
+        ctx.fillStyle   = node.collapsed ? '#3b82f6' : '#e2e8f0';
         ctx.fill();
         ctx.strokeStyle = node.collapsed ? '#1d4ed8' : '#cbd5e1';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        // tiny triangle inside dot
+        ctx.lineWidth   = 1; ctx.stroke();
+        /* inner arrow */
         ctx.beginPath();
         if (node.collapsed) {{
-            ctx.moveTo(bx - 2.5, by - 1.5);
-            ctx.lineTo(bx + 2.5, by - 1.5);
-            ctx.lineTo(bx, by + 2);
+            ctx.moveTo(bx-2.5, by-1.5); ctx.lineTo(bx+2.5, by-1.5); ctx.lineTo(bx, by+2);
         }} else {{
-            ctx.moveTo(bx - 2.5, by + 1.5);
-            ctx.lineTo(bx + 2.5, by + 1.5);
-            ctx.lineTo(bx, by - 2);
+            ctx.moveTo(bx-2.5, by+1.5); ctx.lineTo(bx+2.5, by+1.5); ctx.lineTo(bx, by-2);
         }}
         ctx.closePath();
         ctx.fillStyle = node.collapsed ? '#fff' : '#94a3b8';
@@ -442,41 +421,38 @@ function drawNode(node) {{
     ctx.globalAlpha = 1;
 }}
 
-function drawAll(node) {{
+function drawAllNodes(node) {{
     drawNode(node);
-    if (!node.collapsed) node.children.forEach(drawAll);
+    if (!node.collapsed) node.children.forEach(drawAllNodes);
 }}
 
-// Subtle dot-grid background
+/* ── subtle dot grid ── */
 function drawGrid() {{
     ctx.fillStyle = '#dde3ea';
     const gs = 22;
-    for (let gx = 0; gx < canvas.width / DPR; gx += gs)
-        for (let gy = 0; gy < canvas.height / DPR; gy += gs) {{
-            ctx.beginPath();
-            ctx.arc(gx, gy, 0.9, 0, Math.PI * 2);
-            ctx.fill();
+    for (let gx = 0; gx < canvas.width/DPR; gx += gs)
+        for (let gy = 0; gy < canvas.height/DPR; gy += gs) {{
+            ctx.beginPath(); ctx.arc(gx, gy, 0.9, 0, Math.PI*2); ctx.fill();
         }}
 }}
 
+/* ── RENDER (layout → resize canvas → draw) ── */
 function render() {{
     doLayout();
     resizeCanvas();
-    ctx.clearRect(0, 0, canvas.width / DPR, canvas.height / DPR);
+    ctx.clearRect(0, 0, canvas.width/DPR, canvas.height/DPR);
     drawGrid();
     roots.forEach(drawEdges);
-    roots.forEach(drawAll);
+    roots.forEach(drawAllNodes);
 }}
 
 /* ═══════════════════════════════════════════
-   5. HIT TESTING
-   Find which node the mouse is over
+   HIT TEST
 ═══════════════════════════════════════════ */
 function nodeAt(mx, my) {{
     let hit = null;
     function check(n) {{
-        if (mx >= n.x && mx <= n.x + NODE_W &&
-            my >= n.y && my <= n.y + NODE_H) hit = n;
+        if (mx >= n.x && mx <= n.x+NODE_W && my >= n.y && my <= n.y+NODE_H) hit = n;
         if (!n.collapsed) n.children.forEach(check);
     }}
     roots.forEach(check);
@@ -484,7 +460,7 @@ function nodeAt(mx, my) {{
 }}
 
 /* ═══════════════════════════════════════════
-   6. STATUS BAR
+   STATUS BAR
 ═══════════════════════════════════════════ */
 function esc(v) {{
     return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -494,54 +470,36 @@ function setStatus(node) {{
     const hint   = document.getElementById('sb-hint');
     const detail = document.getElementById('sb-detail');
     if (!node) {{
-        hint.style.display = '';
-        detail.style.display = 'none';
-        return;
+        hint.style.display = ''; detail.style.display = 'none'; return;
     }}
-    hint.style.display   = 'none';
-    detail.style.display = 'flex';
-
+    hint.style.display = 'none'; detail.style.display = 'flex';
     const isExited = node.exit_time && node.exit_time.trim()
-                  && node.exit_time.trim() !== 'N/A'
-                  && node.exit_time.trim() !== '-';
-
+                  && node.exit_time.trim() !== 'N/A' && node.exit_time.trim() !== '-';
     const fields = [
-        ['Process', node.name],
-        ['PID',     node.pid],
-        ['PPID',    node.ppid],
-        ['Threads', node.threads  || '—'],
-        ['Handles', node.handles  || '—'],
-        ['Session', node.session  || '—'],
-        ['WOW64',   node.wow64    || '—'],
+        ['Process', node.name], ['PID', node.pid], ['PPID', node.ppid],
+        ['Threads', node.threads || '—'], ['Handles', node.handles || '—'],
+        ['Session', node.session || '—'], ['WOW64',   node.wow64   || '—'],
         ...(node.create_time ? [['Created', node.create_time]] : []),
         ...(isExited         ? [['Exited',  node.exit_time]]   : []),
         ...(node.offset      ? [['Offset',  node.offset]]      : []),
     ];
-
     detail.innerHTML = fields.map(([k, v]) =>
-        `<span class="sb-item">
-            <span class="sb-k">${{k}}</span>
-            <span class="sb-v">${{esc(v)}}</span>
-         </span>`
+        `<span class="sb-item"><span class="sb-k">${{k}}</span><span class="sb-v">${{esc(v)}}</span></span>`
     ).join('');
 }}
 
 /* ═══════════════════════════════════════════
-   7. TOOLTIP
+   TOOLTIP
 ═══════════════════════════════════════════ */
 const tooltip = document.getElementById('tooltip');
 
 function showTip(node, e) {{
     const isExited = node.exit_time && node.exit_time.trim()
-                  && node.exit_time.trim() !== 'N/A'
-                  && node.exit_time.trim() !== '-';
+                  && node.exit_time.trim() !== 'N/A' && node.exit_time.trim() !== '-';
     const rows = [
-        ['PID',     node.pid],
-        ['PPID',    node.ppid],
-        ['Threads', node.threads || '—'],
-        ['Handles', node.handles || '—'],
-        ['Session', node.session || '—'],
-        ['WOW64',   node.wow64   || '—'],
+        ['PID', node.pid], ['PPID', node.ppid],
+        ['Threads', node.threads || '—'], ['Handles', node.handles || '—'],
+        ['Session', node.session || '—'], ['WOW64',   node.wow64   || '—'],
         ...(node.create_time ? [['Created', node.create_time]] : []),
         ...(isExited         ? [['Exited',  node.exit_time]]   : []),
         ...(node.offset      ? [['Offset',  node.offset]]      : []),
@@ -549,10 +507,7 @@ function showTip(node, e) {{
     tooltip.innerHTML =
         `<div class="tt-name">${{esc(node.name)}}</div>` +
         rows.map(([k,v]) =>
-            `<div class="tt-row">
-                <span class="tt-k">${{k}}</span>
-                <span class="tt-v">${{esc(v)}}</span>
-             </div>`
+            `<div class="tt-row"><span class="tt-k">${{k}}</span><span class="tt-v">${{esc(v)}}</span></div>`
         ).join('') +
         (node.children.length
             ? `<div class="tt-hint">Double-click to ${{node.collapsed ? 'expand ▶' : 'collapse ▼'}}</div>`
@@ -560,41 +515,37 @@ function showTip(node, e) {{
     tooltip.style.display = 'block';
     moveTip(e);
 }}
-
 function moveTip(e) {{
-    let x = e.clientX + 14, y = e.clientY + 14;
+    let x = e.clientX+14, y = e.clientY+14;
     if (x + tooltip.offsetWidth  > window.innerWidth  - 8) x = e.clientX - tooltip.offsetWidth  - 10;
     if (y + tooltip.offsetHeight > window.innerHeight - 8) y = e.clientY - tooltip.offsetHeight - 10;
-    tooltip.style.left = x + 'px';
-    tooltip.style.top  = y + 'px';
+    tooltip.style.left = x+'px'; tooltip.style.top = y+'px';
 }}
-
 function hideTip() {{ tooltip.style.display = 'none'; }}
 
 /* ═══════════════════════════════════════════
-   8. MOUSE EVENTS
+   MOUSE EVENTS
 ═══════════════════════════════════════════ */
 let dragStart = null, dragged = false;
 
 canvas.addEventListener('mousedown', e => {{
     if (e.button !== 0) return;
-    dragStart = {{ mx: e.clientX, my: e.clientY, sx: wrap.scrollLeft, sy: wrap.scrollTop }};
+    dragStart = {{ mx:e.clientX, my:e.clientY, sx:wrap.scrollLeft, sy:wrap.scrollTop }};
     dragged = false;
     wrap.classList.add('grabbing');
 }});
 
 canvas.addEventListener('mousemove', e => {{
     if (dragStart) {{
-        const dx = e.clientX - dragStart.mx;
-        const dy = e.clientY - dragStart.my;
+        const dx = e.clientX - dragStart.mx, dy = e.clientY - dragStart.my;
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragged = true;
         wrap.scrollLeft = dragStart.sx - dx;
         wrap.scrollTop  = dragStart.sy - dy;
     }}
     const rect = canvas.getBoundingClientRect();
     const node = nodeAt(e.clientX - rect.left, e.clientY - rect.top);
-    if (node) {{ canvas.style.cursor = 'pointer'; showTip(node, e); }}
-    else      {{ canvas.style.cursor = dragStart ? 'grabbing' : 'grab'; hideTip(); }}
+    canvas.style.cursor = node ? 'pointer' : (dragStart ? 'grabbing' : 'grab');
+    if (node) showTip(node, e); else hideTip();
 }});
 
 canvas.addEventListener('mouseup', e => {{
@@ -602,11 +553,10 @@ canvas.addEventListener('mouseup', e => {{
     if (!dragged) {{
         const rect = canvas.getBoundingClientRect();
         const node = nodeAt(e.clientX - rect.left, e.clientY - rect.top);
-        if (node) {{
-            selectedNode = selectedNode === node ? null : node;
-        }} else {{
-            selectedNode = null;
-        }}
+        selectedNode = node && selectedNode !== node ? node : (node ? null : null);
+        if (node) selectedNode = selectedNode === node ? null : node;
+        /* simpler: */
+        selectedNode = (node && node !== selectedNode) ? node : null;
         setStatus(selectedNode);
         render();
     }}
@@ -623,52 +573,89 @@ canvas.addEventListener('dblclick', e => {{
 }});
 
 canvas.addEventListener('mouseleave', () => {{
-    hideTip();
-    dragStart = null;
-    wrap.classList.remove('grabbing');
+    hideTip(); dragStart = null; wrap.classList.remove('grabbing');
 }});
 
 /* ═══════════════════════════════════════════
-   9. TOOLBAR
+   TOOLBAR BUTTONS
+   FIX: after changing collapsed state we must
+   call render() which runs doLayout() first so
+   node positions are recomputed before the
+   canvas is resized and repainted.
 ═══════════════════════════════════════════ */
 document.getElementById('btn-expand').addEventListener('click', () => {{
     byPid.forEach(n => {{ n.collapsed = false; }});
-    render();
+    render();   /* render() calls doLayout() + resizeCanvas() internally */
 }});
 
 document.getElementById('btn-collapse').addEventListener('click', () => {{
     byPid.forEach(n => {{ if (n.children.length) n.collapsed = true; }});
-    roots.forEach(r => {{ r.collapsed = false; }}); // keep roots open
+    /* always keep the root level visible */
+    roots.forEach(r => {{ r.collapsed = false; }});
     render();
 }});
 
 document.getElementById('btn-fit').addEventListener('click', () => {{
-    doLayout();
-    const b = canvasBounds();
-    wrap.scrollLeft = Math.max(0, b.minX - PAD);
-    wrap.scrollTop  = Math.max(0, b.minY - PAD);
+    /* expand everything then scroll to top-left of content */
+    byPid.forEach(n => {{ n.collapsed = false; }});
+    render();
+    setTimeout(() => {{
+        const b = canvasBounds();
+        wrap.scrollLeft = Math.max(0, b.minX - PAD);
+        wrap.scrollTop  = Math.max(0, b.minY - PAD);
+    }}, 0);
 }});
 
 /* ═══════════════════════════════════════════
-   10. SEARCH
+   SEARCH
+   - dims non-matching nodes (amber ring on match)
+   - expands all ancestors so match is visible
+   - scrolls viewport to centre on the first match
 ═══════════════════════════════════════════ */
 document.getElementById('search').addEventListener('input', function () {{
     searchStr = this.value.trim().toLowerCase();
+
     if (searchStr) {{
-        // Auto-expand ancestors of every matching node
+        /* 1. expand every ancestor path to matching nodes */
         byPid.forEach(n => {{
             if (n.name.toLowerCase().includes(searchStr) || n.pid.includes(searchStr)) {{
                 let p = n._parent;
                 while (p) {{ p.collapsed = false; p = p._parent; }}
             }}
         }});
+
+        /* 2. render so layout positions are fresh */
+        render();
+
+        /* 3. scroll to the first match */
+        let firstMatch = null;
+        byPid.forEach(n => {{
+            if (!firstMatch &&
+                (n.name.toLowerCase().includes(searchStr) || n.pid.includes(searchStr))) {{
+                firstMatch = n;
+            }}
+        }});
+
+        if (firstMatch) {{
+            /* centre the matched node in the viewport */
+            const targetScrollX = firstMatch.x - wrap.clientWidth  / 2 + NODE_W / 2;
+            const targetScrollY = firstMatch.y - wrap.clientHeight / 2 + NODE_H / 2;
+            wrap.scrollTo({{
+                left: Math.max(0, targetScrollX),
+                top:  Math.max(0, targetScrollY),
+                behavior: 'smooth',
+            }});
+        }}
+
+        const vis = [...byPid.values()].filter(n =>
+            n.name.toLowerCase().includes(searchStr) || n.pid.includes(searchStr)
+        ).length;
+        document.getElementById('count-badge').textContent = `${{vis}} / ${{byPid.size}} processes`;
+    }} else {{
+        /* cleared — just redraw without scroll jump */
+        render();
+        document.getElementById('count-badge').textContent = `${{byPid.size}} processes`;
     }}
-    const vis = [...byPid.values()].filter(n =>
-        !searchStr || n.name.toLowerCase().includes(searchStr) || n.pid.includes(searchStr)
-    ).length;
-    document.getElementById('count-badge').textContent =
-        searchStr ? `${{vis}} / ${{byPid.size}} processes` : `${{byPid.size}} processes`;
-    render();
 }});
 
 /* ═══════════════════════════════════════════
